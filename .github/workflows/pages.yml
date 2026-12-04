@@ -2,7 +2,7 @@ name: Publish RecoveryDesk demo
 on:
   push:
     branches: [main]
-    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, california.html, desk.css, '*.py', '.github/workflows/pages.yml']
+    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, california.html, california-claim.html, california-cases.html, desk.css, '*.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,6 +39,9 @@ jobs:
           node --check /tmp/recoverydesk-desk.js
           python -c "from pathlib import Path; Path('/tmp/recoverydesk-ca.js').write_text(Path('california.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/recoverydesk-ca.js
+          python -c "from pathlib import Path; Path('/tmp/recoverydesk-planner.js').write_text(Path('california-claim.html').read_text().split('<script>',1)[1].split('</script>',1)[0]); Path('/tmp/recoverydesk-cases.js').write_text(Path('california-cases.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
+          node --check /tmp/recoverydesk-planner.js
+          node --check /tmp/recoverydesk-cases.js
       - name: Install browser test dependency
         run: python -m pip install playwright
       - name: Run desktop and mobile smoke tests
@@ -55,7 +58,7 @@ jobs:
           enablement: true
       - run: |
           mkdir -p _site
-          cp index.html owner-demo.html desk.css _site/
+          cp index.html owner-demo.html california-claim.html desk.css _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
