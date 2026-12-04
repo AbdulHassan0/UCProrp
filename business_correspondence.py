@@ -32,16 +32,16 @@ CREATE TRIGGER IF NOT EXISTS business_thread_events_no_update BEFORE UPDATE ON b
 CREATE TRIGGER IF NOT EXISTS business_thread_events_no_delete BEFORE DELETE ON business_thread_events
  BEGIN SELECT RAISE(ABORT,'append only'); END;
 """
-SUBJECT="RecoveryDesk — requested information"
+SUBJECT="Procovery — requested information"
 BODY="""Thank you for requesting information about unclaimed property.
 
-RecoveryDesk is an independent pilot, not a government agency. You can search for and claim California unclaimed property directly through the State Controller at no charge: https://claimit.ca.gov/
+Procovery is an independent pilot, not a government agency. You can search for and claim California unclaimed property directly through the State Controller at no charge: https://claimit.ca.gov/
 
 If you would like help understanding the official instructions, please reply with your general question. Do not send Social Security numbers, identification documents, bank details or passwords by email.
 
 We are not offering a paid investigator agreement or filing claims on your behalf during this pilot. If you no longer wish to hear from us, please let us know.
 
-RecoveryDesk"""
+Procovery"""
 def score(row):
     if not row:return None
     return 3*row["legal_entity"]+2*row["official_site"]+2*row["published_role"]+2*row["independent_source"]
