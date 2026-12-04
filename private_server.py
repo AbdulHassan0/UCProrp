@@ -108,7 +108,7 @@ def make_server(store,password,port=8765):
             self.send_header("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=()")
             self.send_header("Cross-Origin-Resource-Policy","same-origin")
             self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-            if challenge: self.send_header("WWW-Authenticate",'Basic realm="RecoveryDesk local pilot", charset="UTF-8"')
+            if challenge: self.send_header("WWW-Authenticate",'Basic realm="Procovery local pilot", charset="UTF-8"')
             self.end_headers()
             self.wfile.write(body)
         def send_json(self,status,obj,challenge=False):
