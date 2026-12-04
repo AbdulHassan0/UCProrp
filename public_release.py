@@ -40,6 +40,10 @@ def check_v2(root):
     visible={int(s):(int(n),int(v)) for s,n,v in re.findall(r'data-v2-score="(\d+)" data-count="(\d+)" data-cents="(\d+)"',page)}
     if visible!=expected or sum(n for n,v in visible.values())!=r["scored_ids"] or sum(v for n,v in visible.values())!=r["scored_cash_cents"]:raise ValueError("V2 dashboard mismatch")
     if r["scored_ids"]+r["conflicting_ids"]+r["invalid_ids"]!=r["unique_ids"]:raise ValueError("V2 ID count mismatch")
+    home=(root/"index.html").read_text(encoding="utf-8")
+    section=home.split('id="v2-overview"',1)[-1].split("</section>",1)[0]
+    homepage={int(s):int(n.replace(",","")) for s,n in re.findall(r'<strong>(\d+)/10</strong><div class="pro-bar-track"[^>]*><i[^>]*></i></div><span>([\d,]+)</span>',section)}
+    if homepage!={s:n for s,(n,v) in expected.items()}:raise ValueError("V2 homepage distribution mismatch")
 
 def build(root,dest):
     root=Path(root).resolve(strict=True);dest=Path(dest).absolute()
