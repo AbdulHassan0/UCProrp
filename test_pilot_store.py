@@ -180,6 +180,19 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(json.loads(self.req("GET","/api/desk")[1])["counts"]["deferred"],1)
         self.assertEqual(self.req("POST","/api/desk",{"action":"resume","key":task["key"]},origin=self.origin)[0],200)
         self.assertEqual(self.req("POST","/api/desk",{"action":"send"},origin=self.origin)[0],400)
+    def test_california_plans_api(self):
+        route="/api/california/cases"
+        data={"action":"add","role":"individual","status":"available","requested":True,"free_option":True}
+        self.assertEqual(self.req("GET",route,auth=False)[0],401)
+        self.assertEqual(self.req("GET","/california/cases")[0],200)
+        self.assertEqual(self.req("POST",route,data,origin="https://other.example")[0],403)
+        self.assertEqual(self.req("POST",route,{**data,"name":"Fixture"},origin=self.origin)[0],400)
+        status,body,_=self.req("POST",route,data,origin=self.origin)
+        self.assertEqual(status,200,body)
+        id=json.loads(body)["id"]
+        self.assertEqual(self.req("POST",route,{"action":"filed","id":id,"confirmed":True},origin=self.origin)[0],400)
+        self.assertEqual(self.req("POST",route,{"action":"handoff","id":id,"confirmed":True},origin=self.origin)[0],200)
+        self.assertEqual(json.loads(self.req("GET",route)[1])["plans"][0]["stage"],"self_service_handoff")
     def test_california_score_api(self):
         route="/api/california/score"
         data={"balance_cents":50000,"owners":1,"pending":0,"paid":0,"requested":True}
