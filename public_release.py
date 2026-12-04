@@ -1,7 +1,7 @@
 """Build a strictly allowlisted public release. Never copy private data or API pages."""
 import argparse,json,re,shutil,tempfile
 from pathlib import Path
-PUBLIC_FILES=("index.html","california-claim.html","claim-assistant.html")
+PUBLIC_FILES=("index.html","california-claim.html","claim-assistant.html","recovery-score.html")
 def check_aggregate(root):
     r=json.loads((root/"california-readiness.json").read_text(encoding="utf-8"))
     if r.get("state")!="CA" or r.get("version")!="ca-cash-readiness-v1" or r.get("owner_records_exported")!=0:
@@ -28,10 +28,24 @@ def check_aggregate(root):
         raise ValueError("Public score display does not reconcile to aggregate")
     return {"unique_properties":total,"cash_cents":cash}
 
+def check_v2(root):
+    r=json.loads((root/"california-readiness-v2.json").read_text(encoding="utf-8"))
+    if r.get("version")!="ca-cash-readiness-v2" or r.get("owner_records_exported")!=0:raise ValueError("Invalid v2 report")
+    groups=r["groups"]
+    if [g["score"] for g in groups]!=list(range(11)):raise ValueError("Invalid v2 groups")
+    for g in groups:
+        if set(g)!={"score","count","cash_cents"} or type(g["count"]) is not int or type(g["cash_cents"]) is not int or g["count"]<0 or g["cash_cents"]<0 or 0<g["count"]<10:raise ValueError("Invalid v2 group")
+    expected={g["score"]:(g["count"],g["cash_cents"]) for g in groups if g["count"]}
+    page=(root/"recovery-score.html").read_text(encoding="utf-8")
+    visible={int(s):(int(n),int(v)) for s,n,v in re.findall(r'data-v2-score="(\d+)" data-count="(\d+)" data-cents="(\d+)"',page)}
+    if visible!=expected or sum(n for n,v in visible.values())!=r["scored_ids"] or sum(v for n,v in visible.values())!=r["scored_cash_cents"]:raise ValueError("V2 dashboard mismatch")
+    if r["scored_ids"]+r["conflicting_ids"]+r["invalid_ids"]!=r["unique_ids"]:raise ValueError("V2 ID count mismatch")
+
 def build(root,dest):
     root=Path(root).resolve(strict=True);dest=Path(dest).absolute()
     if dest.exists() or dest.is_symlink():raise FileExistsError("Release destination must be new")
     totals=check_aggregate(root)
+    check_v2(root)
     for name in PUBLIC_FILES:
         p=root/name
         if p.is_symlink() or not p.is_file():raise ValueError("Missing or linked public asset")
