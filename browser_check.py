@@ -109,6 +109,12 @@ with sync_playwright() as p:
         expect(page.locator("#rows")).to_have_count(0)
         expect(page.get_by_text("Demo Alpha Manufacturing LLC")).to_have_count(0)
         expect(page.locator("a[href='owner-demo.html']")).to_have_count(0)
+        expect(page.get_by_role("link",name="Procovery home")).to_be_visible()
+        expect(page.locator("#v2-overview")).to_contain_text("1,173,694")
+        assert page.locator(".pro-header").evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(255, 255, 255)"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" new brand dashboard overflow"
+        page.screenshot(path=OUT/(label+"-procovery-dashboard.png"),full_page=True)
+        page.locator("#legacyDetails summary").click()
         page.locator("#scoreMin").select_option("10")
         expect(page.locator("#scoreSelection")).to_contain_text("2,697,691")
         expect(page.locator("#caReadiness .score-row:visible")).to_have_count(1)
