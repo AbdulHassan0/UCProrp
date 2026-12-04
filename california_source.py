@@ -74,7 +74,7 @@ def summarize(path,id_column=None,amount_column=None,minimum_group=10):
             for i,low in enumerate(bounds):
                 high=bounds[i+1] if i+1<len(bounds) else None
                 n,value=con.execute("SELECT count(*),coalesce(sum(amount),0) FROM p WHERE conflict=0 AND amount>=? AND (? IS NULL OR amount<?)",(low*100,None if high is None else high*100,None if high is None else high*100)).fetchone()
-                bands.append({"min_usd":low,"max_exclusive_usd":high,"count":n if n>=minimum_group else None,"cash_cents":value if n>=minimum_group else None})
+                bands.append({"min_usd":low,"max_exclusive_usd":high,"count":n if n==0 or n>=minimum_group else None,"cash_cents":value if n==0 or n>=minimum_group else None})
             # Do not expose totals that could reveal suppressed bands by subtraction.
             disclose_total=count>=minimum_group and all(b["count"] is not None for b in bands)
             return {"state":"CA","source":SOURCE,"claim_url":CLAIM,"mode":"aggregate_only",
