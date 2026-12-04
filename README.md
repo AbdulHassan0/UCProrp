@@ -127,3 +127,16 @@ Run `python private_server.py` and open http://127.0.0.1:8765/claim-queue. Add o
 The queue reviews all enrolled eligible cases, prioritizing verified small businesses, then individuals, unknown-size businesses and large companies; value breaks ties within a category. Skip persists permanently by default, and completed or withdrawn cases are not recycled. Active case and workflow progress survive restarts. A keyed property-ID digest prevents duplicate enrollment, including leading-zero variants. Raw property IDs and owner identities are not retained. Drafts unlock after current-status and requested-channel checks. No automatic sending or filing is performed.
 
 The 1,173,694 archive score-10 records are an aggregate market count, not an authorized customer queue. The public Claim Assistant remains a single agency example; the private queue starts empty and is populated by actual authorized cases. Queue milestones are separate from the California case register and are not state-verified outcomes. No real customer records are seeded by tests or deployment.
+
+
+## Reviewed business archive browser
+
+The public Claim Assistant defaults to the preferred small-business list. Legacy corporate and agency examples are a separate optional view and are not preferred prospects. The browser accepts a private reviewed match JSON (up to 50,000 claims and 50 MB) without uploading it. Only a file digest and cursor are stored in localStorage; claim records remain in browser memory. Reload and reselect the same file to restore the cursor. The arrow controls do not wrap.
+
+Prepare a private JSON array of independently reviewed **legal organizations** (not individuals or sole-proprietor personal records). Each row has exactly these keys: name, city, state, size (small/unknown/large/agency), entity_source (clean HTTPS URL), size_source (clean HTTPS URL, or null for unknown), reviewed_on (YYYY-MM-DD, within 90 days), entity_reviewed (true only after actual review). The exact listed entity name, city and state must match. California's certified-firm directory is an optional source for reviewing small-business status; it is not evidence of contact permission. Review source use restrictions before using any roster.
+
+Run locally:
+
+    python business_archive_match.py 04_From_500_To_Beyond.zip private_data/reviewed-organizations.json --output private_data/reviewed-matches.json --confirm-private
+
+The matcher scans every partition twice, uses v2 score-10 requirements, excludes conflicting property IDs including unmatched duplicate occurrences, prioritizes small businesses, then unknown-size and large businesses, and distributes one property per reviewed entity before returning to that entity's additional properties. The default preferred view displays small businesses only. Results are archive matches, not independently confirmed current eligibility or permission. No real small-business roster is bundled or published. No names, contact data or financial claim records are uploaded by the browser. The existing authenticated authorized claim queue remains separate.
