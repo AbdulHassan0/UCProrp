@@ -18,6 +18,7 @@ from research_review import ResearchReview
 from owner_intake import OwnerIntake
 from work_desk import WorkDesk
 from california_reports import CaliforniaReports
+from california_readiness import readiness, VERSION as READINESS_VERSION
 
 MAX_BODY=64*1024
 
@@ -109,7 +110,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california"):
+            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -119,7 +120,15 @@ def make_server(store,password,port=8765):
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
                 data=json.loads(self.rfile.read(n))
-                if self.path=="/api/california":
+                if self.path=="/api/california/score":
+                    fields={"balance_cents","owners","pending","paid","requested"}
+                    if not isinstance(data,dict) or set(data)!=fields or data.get("requested") is not True:
+                        raise ValueError("Only customer-requested assessment with four numerical fields is accepted")
+                    values=[data[k] for k in ("balance_cents","owners","pending","paid")]
+                    if any(type(v) is not int or v<0 for v in values) or values[0]>10**13 or any(v>10**9 for v in values[1:]):
+                        raise ValueError("Invalid assessment fields")
+                    result={"score":readiness(*values),"version":READINESS_VERSION,"probability":False,"stored":False}
+                elif self.path=="/api/california":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
                     if action=="import":result=california.ingest(data.get("report"),confirmed=data.get("confirmed"))
