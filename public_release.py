@@ -1,7 +1,7 @@
 """Build a strictly allowlisted public release. Never copy private data or API pages."""
 import argparse,json,re,shutil,tempfile
 from pathlib import Path
-PUBLIC_FILES=("index.html","owner-demo.html","california-claim.html","desk.css")
+PUBLIC_FILES=("index.html","california-claim.html")
 def check_aggregate(root):
     r=json.loads((root/"california-readiness.json").read_text(encoding="utf-8"))
     if r.get("state")!="CA" or r.get("version")!="ca-cash-readiness-v1" or r.get("owner_records_exported")!=0:
@@ -20,6 +20,8 @@ def check_aggregate(root):
     cash=sum(g["cash_cents"] for g in groups)
     if total!=r["unique_properties"]:raise ValueError("Aggregate count mismatch")
     html=(root/"index.html").read_text(encoding="utf-8")
+    if 'id="rows"' in html or 'const seed=' in html or 'owner-demo.html' in html or 'demo-fixtures.html' in html:
+        raise ValueError("Synthetic workflow found on operational homepage")
     visible={int(s):(int(n),int(v)) for s,n,v in re.findall(r'data-score="(\d+)" data-count="(\d+)" data-cents="(\d+)"',html)}
     expected={g["score"]:(g["count"],g["cash_cents"]) for g in groups if g["score"] is not None and g["count"]}
     if visible!=expected or sum(n for n,v in visible.values())!=total or sum(v for n,v in visible.values())!=cash:
