@@ -319,6 +319,51 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         expect(page.locator("#rows")).to_contain_text("Withdrawn / suppressed")
         expect(page.get_by_role("button",name="Review draft")).to_have_count(0)
         assert not errors,errors
+        page.goto(base+"/claim-queue")
+        expect(page.locator("#counts")).to_contain_text("0 total")
+        expect(page.locator("#empty")).to_be_visible()
+        from claim_queue import ClaimQueue
+        queue=ClaimQueue(store)
+        # Isolated synthetic test cases only; not real claimant attestations.
+        assessment={"property_ref":"1001","role":"business","size":"small","size_verified":True,"balance_cents":500000,"owners":1,"pending":0,"paid":0,"shares":False,"property_type":"CK01","requested":True,"available":True,"authority":True,"free_option":True}
+        a=queue.add(assessment)["id"]
+        b=queue.add({**assessment,"property_ref":"1002","balance_cents":300000})["id"]
+        page.reload()
+        expect(page.locator("#counts")).to_contain_text("2 waiting")
+        page.locator("#nextClaim").click()
+        expect(page.locator("#claimRef")).to_have_text(a)
+        expect(page.locator("#value")).to_have_text("$5,000.00")
+        expect(page.locator("#claimCard")).to_contain_text("Verified small business")
+        expect(page.locator("#confirmStep")).to_be_disabled()
+        page.locator("#confirmed").check()
+        page.locator("#confirmStep").click()
+        expect(page.locator("#progress")).to_have_text("1 of 7 confirmed")
+        page.reload()
+        expect(page.locator("#progress")).to_have_text("1 of 7 confirmed")
+        page.locator("#skip").click()
+        expect(page.locator("#claimRef")).to_have_text(b)
+        expect(page.locator("#counts")).to_contain_text("1 skipped")
+        expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
+        for step in range(3):
+            page.locator("#confirmed").check()
+            page.locator("#confirmStep").click()
+            expect(page.locator("#progress")).to_have_text(f"{step+1} of 7 confirmed")
+        page.locator("#draft").click()
+        expect(page.locator("#draftPanel")).to_be_visible()
+        expect(page.locator("#draftBody")).to_have_value(__import__("re").compile("Thank you for requesting guidance"))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"claim queue mobile overflow"
+        page.screenshot(path=OUT/"private-claim-queue-mobile.png",full_page=True)
+        page.set_viewport_size({"width":1440,"height":900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"claim queue desktop overflow"
+        page.screenshot(path=OUT/"private-claim-queue-desktop.png",full_page=True)
+        page.locator("#skip").click()
+        expect(page.locator("#empty")).to_be_visible()
+        expect(page.locator("#counts")).to_contain_text("2 skipped")
+        expect(page.locator("#nextClaim")).to_be_disabled()
+        page.reload()
+        expect(page.locator("#counts")).to_contain_text("2 skipped")
+        assert not errors,errors
+        print("Persistent authorized claim queue, skip, progress and draft passed")
         print("Requested business correspondence and withdrawal passed")
         print("California claimant planner and case register passed")
         print("California market: authenticated report workflow passed")
