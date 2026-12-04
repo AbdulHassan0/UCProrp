@@ -62,6 +62,17 @@ class StoreTests(unittest.TestCase):
         self.s.approve(self.id,True)
         self.s.simulate_sent(self.id)
         with self.assertRaises(ValueError):self.s.simulate_sent(self.id)
+    def test_review_artifact(self):
+        self.researched();self.s.draft(self.id)
+        with self.assertRaises(ValueError):self.s.review_message(self.id)
+        self.s.approve(self.id,True)
+        from email import policy
+        from email.parser import BytesParser
+        msg=BytesParser(policy=policy.default).parsebytes(self.s.review_message(self.id))
+        self.assertEqual(msg["To"].addresses[0].addr_spec,"review@recoverydesk.example")
+        self.assertIn("DO NOT SEND",msg.get_content())
+        self.s.suppress(self.id)
+        with self.assertRaises(ValueError):self.s.review_message(self.id)
     def test_followup(self):
         self.sent()
         self.assertEqual(self.s.due("9999-01-01T00:00:00+00:00")[0]["id"],self.id)
@@ -136,6 +147,8 @@ class ApiTests(unittest.TestCase):
         snapshot=json.loads(self.req("GET","/api/state")[1])
         self.assertEqual(snapshot["leads"][0]["stage"],"claim_demo")
         self.assertFalse(snapshot["live_sending"])
+        self.assertEqual(self.req("GET","/api/review/DEMO-009.eml",auth=False)[0],401)
+        self.assertIn(b"simulation-only",self.req("GET","/api/review/DEMO-009.eml")[1])
     def test_page_headers(self):
         status,body,headers=self.req("GET","/")
         self.assertEqual(status,200)
