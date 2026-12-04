@@ -9,6 +9,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 import secrets
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -84,18 +85,19 @@ def make_server(store,password,port=8765):
             return True
         def do_GET(self):
             if not self.allowed(): return
-            if self.path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
-            elif self.path=="/desk": self.send_bytes(200,desk_page,"text/html; charset=utf-8")
-            elif self.path=="/api/desk": self.send_json(200,desk.snapshot())
-            elif self.path=="/research": self.send_bytes(200,research_page,"text/html; charset=utf-8")
-            elif self.path=="/owners": self.send_bytes(200,owners_page,"text/html; charset=utf-8")
-            elif self.path=="/api/owners": self.send_json(200,owners.snapshot())
-            elif self.path=="/api/research": self.send_json(200,research.snapshot())
-            elif self.path=="/api/state":
+            path=urlsplit(self.path).path
+            if path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif path=="/desk": self.send_bytes(200,desk_page,"text/html; charset=utf-8")
+            elif path=="/api/desk": self.send_json(200,desk.snapshot())
+            elif path=="/research": self.send_bytes(200,research_page,"text/html; charset=utf-8")
+            elif path=="/owners": self.send_bytes(200,owners_page,"text/html; charset=utf-8")
+            elif path=="/api/owners": self.send_json(200,owners.snapshot())
+            elif path=="/api/research": self.send_json(200,research.snapshot())
+            elif path=="/api/state":
                 self.send_json(200,store.snapshot()|{"due":store.due()})
-            elif re.fullmatch(r"/api/review/DEMO-[0-9]{3,8}\.eml", self.path):
+            elif re.fullmatch(r"/api/review/DEMO-[0-9]{3,8}\.eml", path):
                 try:
-                    msg=store.review_message(self.path.split("/")[-1][:-4])
+                    msg=store.review_message(path.split("/")[-1][:-4])
                     self.send_bytes(200,msg,"application/octet-stream")
                 except ValueError as e:
                     self.send_json(400,{"error":str(e)})
