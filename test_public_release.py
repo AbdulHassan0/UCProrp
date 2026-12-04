@@ -17,15 +17,21 @@ class ReleaseTests(unittest.TestCase):
     def test_public_rejects_tampering(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/"src";root.mkdir()
-            for name in (*PUBLIC_FILES,"california-readiness.json"):shutil.copyfile(ROOT/name,root/name)
+            for name in (*PUBLIC_FILES,"california-readiness.json","california-readiness-v2.json"):shutil.copyfile(ROOT/name,root/name)
             p=root/"index.html";p.write_text(p.read_text().replace('data-count="2697691"','data-count="2697692"'),encoding="utf-8")
             with self.assertRaises(ValueError):build(root,Path(tmp)/"site")
             self.assertFalse((Path(tmp)/"site").exists())
     def test_public_rejects_private_api(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/"src";root.mkdir()
-            for name in (*PUBLIC_FILES,"california-readiness.json"):shutil.copyfile(ROOT/name,root/name)
+            for name in (*PUBLIC_FILES,"california-readiness.json","california-readiness-v2.json"):shutil.copyfile(ROOT/name,root/name)
             p=root/"california-claim.html";p.write_text(p.read_text()+'<script>fetch("/api/owners")</script>',encoding="utf-8")
+            with self.assertRaises(ValueError):build(root,Path(tmp)/"site")
+    def test_v2_rejects_tampering(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"src";root.mkdir()
+            for name in (*PUBLIC_FILES,"california-readiness.json","california-readiness-v2.json"):shutil.copyfile(ROOT/name,root/name)
+            p=root/"recovery-score.html";p.write_text(p.read_text().replace('data-count="1173694"','data-count="1173695"'),encoding="utf-8")
             with self.assertRaises(ValueError):build(root,Path(tmp)/"site")
     def test_backup_and_restore(self):
         with tempfile.TemporaryDirectory() as tmp:
