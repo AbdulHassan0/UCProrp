@@ -1,0 +1,145 @@
+import base64
+import http.client
+import json
+import sqlite3
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from pilot_store import PilotStore
+from private_server import make_server
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.path=Path(self.tmp.name)/"pilot.sqlite3"
+        self.s=PilotStore(self.path)
+        self.id="DEMO-001"
+        self.s.add(self.id,"Demo Alpha LLC","Houston",1000000)
+    def tearDown(self):
+        self.tmp.cleanup()
+    def row(self):
+        return self.s.snapshot()["leads"][0]
+    def researched(self):
+        self.s.research(self.id)
+    def sent(self):
+        self.researched();self.s.draft(self.id);self.s.approve(self.id,True);self.s.simulate_sent(self.id)
+    def test_restart(self):
+        self.researched();self.s.draft(self.id)
+        second=PilotStore(self.path)
+        row=second.snapshot()["leads"][0]
+        self.assertEqual(row["stage"],"draft_review")
+        self.assertEqual(row["email"],"finance@demo-001.example")
+        self.assertEqual(len(row["history"]),3)
+    def test_duplicate_import(self):
+        self.assertFalse(self.s.add(self.id,"Demo Alpha LLC","Houston",1000000))
+        with self.assertRaises(ValueError):self.s.add(self.id,"Demo Alpha LLC","Houston",1000001)
+    def test_no_real_data(self):
+        with self.assertRaises(ValueError):self.s.add("REAL-001","Company","Houston",1000000)
+    def test_unknown_value(self):
+        self.s.add("DEMO-002","Demo Beta","Austin",None)
+        with self.assertRaises(ValueError):self.s.research("DEMO-002")
+    def test_batch(self):
+        r=self.s.batch_research([self.id,self.id,"DEMO-404"])
+        self.assertEqual([x["status"] for x in r],["contact_found","skipped"])
+        self.assertEqual(self.s.batch_research([self.id])[0]["status"],"skipped")
+    def test_batch_limit(self):
+        with self.assertRaises(ValueError):self.s.batch_research([self.id]*26)
+    def test_duplicate_company(self):
+        self.researched();self.s.draft(self.id)
+        self.s.add("DEMO-002","Demo Alpha LLC","Austin",1000000)
+        self.s.research("DEMO-002")
+        with self.assertRaises(ValueError):self.s.draft("DEMO-002")
+    def test_transaction_rollback(self):
+        self.researched()
+        with self.assertRaises(ValueError):self.s.approve(self.id,True)
+        self.assertEqual(self.row()["stage"],"contact_found")
+        self.assertEqual(len(self.row()["history"]),2)
+    def test_approval(self):
+        self.researched();self.s.draft(self.id)
+        with self.assertRaises(ValueError):self.s.simulate_sent(self.id)
+        with self.assertRaises(ValueError):self.s.approve(self.id,False)
+        self.s.approve(self.id,True)
+        self.s.simulate_sent(self.id)
+        with self.assertRaises(ValueError):self.s.simulate_sent(self.id)
+    def test_followup(self):
+        self.sent()
+        self.assertEqual(self.s.due("9999-01-01T00:00:00+00:00")[0]["id"],self.id)
+        self.s.reply(self.id,True)
+        self.assertEqual(self.s.due("9999-01-01T00:00:00+00:00"),[])
+    def test_handoff(self):
+        self.sent();self.s.reply(self.id,True)
+        with self.assertRaises(ValueError):self.s.handoff(self.id,True,False,True)
+        self.s.handoff(self.id,True,True,True)
+        with self.assertRaises(ValueError):self.s.claim_reported(self.id,False)
+        self.s.claim_reported(self.id,True)
+        self.assertEqual(self.row()["stage"],"claim_demo")
+        self.assertEqual(self.s.snapshot()["real_claims"],0)
+    def test_suppression_persists(self):
+        self.sent();self.s.suppress(self.id)
+        second=PilotStore(self.path)
+        self.assertEqual(second.due("9999-01-01T00:00:00+00:00"),[])
+        second.add("DEMO-002","Demo Alpha LLC","Dallas",1000000)
+        with self.assertRaises(ValueError):second.research("DEMO-002")
+    def test_audit_immutable(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            with self.s.tx() as c:c.execute("DELETE FROM audit")
+    def test_concurrent_draft(self):
+        self.researched()
+        outcomes=[]
+        def worker():
+            try:self.s.draft(self.id);outcomes.append(True)
+            except ValueError:outcomes.append(False)
+        threads=[threading.Thread(target=worker) for _ in range(2)]
+        for t in threads:t.start()
+        for t in threads:t.join()
+        self.assertEqual(sorted(outcomes),[False,True])
+    def test_no_sensitive_source(self):
+        with self.assertRaises(ValueError):self.s.add("DEMO-002","Demo Beta","Austin",1000000,"actual record")
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.store=PilotStore(Path(self.tmp.name)/"pilot.sqlite3")
+        self.server=make_server(self.store,"sample-password-123456",0)
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True)
+        self.thread.start()
+        self.auth="Basic "+base64.b64encode(b"operator:sample-password-123456").decode()
+        self.origin=f"http://127.0.0.1:{self.server.server_port}"
+    def tearDown(self):
+        self.server.shutdown();self.server.server_close();self.thread.join();self.tmp.cleanup()
+    def req(self,method,path,data=None,auth=True,origin=None,host=None):
+        c=http.client.HTTPConnection("127.0.0.1",self.server.server_port,timeout=5)
+        headers={}
+        if auth:headers["Authorization"]=self.auth
+        if origin:headers["Origin"]=origin
+        if host:headers["Host"]=host
+        if data is not None:headers["Content-Type"]="application/json"
+        c.request(method,path,json.dumps(data) if data is not None else None,headers)
+        r=c.getresponse();result=(r.status,r.read(),dict(r.getheaders()));c.close();return result
+    def test_auth(self):
+        self.assertEqual(self.req("GET","/api/state",auth=False)[0],401)
+        self.assertEqual(self.req("GET","/api/state")[0],200)
+    def test_host(self):
+        self.assertEqual(self.req("GET","/api/state",host="attacker.example")[0],403)
+    def test_csrf(self):
+        self.assertEqual(self.req("POST","/api/action",{"action":"add"},origin="https://other.example")[0],403)
+        self.assertEqual(self.req("POST","/api/action",{"action":"add"})[0],403)
+    def test_no_live_action(self):
+        self.assertEqual(self.req("POST","/api/action",{"action":"send","id":"DEMO-001"},origin=self.origin)[0],400)
+    def test_end_to_end_api(self):
+        data={"action":"add","id":"DEMO-009","company":"Demo Test LLC","city":"Houston","value_cents":1000000}
+        self.assertEqual(self.req("POST","/api/action",data,origin=self.origin)[0],200)
+        for action,extra in [("research",{}),("draft",{}),("approve",{"reviewed":True}),("simulate_sent",{}),("reply",{"interested":True}),("handoff",{"ownership":True,"free_option":True,"authorization":True}),("claim_reported",{"confirmed":True})]:
+            status,body,_=self.req("POST","/api/action",{"action":action,"id":"DEMO-009",**extra},origin=self.origin)
+            self.assertEqual(status,200,body)
+        snapshot=json.loads(self.req("GET","/api/state")[1])
+        self.assertEqual(snapshot["leads"][0]["stage"],"claim_demo")
+        self.assertFalse(snapshot["live_sending"])
+    def test_page_headers(self):
+        status,body,headers=self.req("GET","/")
+        self.assertEqual(status,200)
+        self.assertIn(b"Private pilot",body)
+        self.assertEqual(headers["Cache-Control"],"no-store")
+
+if __name__=="__main__": unittest.main()
