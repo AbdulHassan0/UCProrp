@@ -12,6 +12,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import secrets
 import re
+import socket
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pilot_store import PilotStore
 from research_review import ResearchReview
@@ -22,6 +24,29 @@ from california_plans import CaliforniaPlans
 from california_readiness import readiness, VERSION as READINESS_VERSION
 
 MAX_BODY=64*1024
+MAX_CONNECTIONS=16
+
+class LocalServer(ThreadingHTTPServer):
+    daemon_threads=True
+    def __init__(self,*args,**kwargs):
+        self.slots=threading.BoundedSemaphore(MAX_CONNECTIONS)
+        super().__init__(*args,**kwargs)
+    def get_request(self):
+        conn,addr=super().get_request()
+        conn.settimeout(15)
+        return conn,addr
+    def process_request(self,request,address):
+        if not self.slots.acquire(blocking=False):
+            try:request.sendall(b'HTTP/1.0 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n')
+            except OSError:pass
+            finally:self.shutdown_request(request)
+            return
+        try:super().process_request(request,address)
+        except BaseException:
+            self.slots.release();raise
+    def process_request_thread(self,request,address):
+        try:super().process_request_thread(request,address)
+        finally:self.slots.release()
 
 def dispatch(store, data):
     if not isinstance(data,dict):
@@ -73,6 +98,8 @@ def make_server(store,password,port=8765):
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("Referrer-Policy","no-referrer")
             self.send_header("X-Frame-Options","DENY")
+            self.send_header("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=()")
+            self.send_header("Cross-Origin-Resource-Policy","same-origin")
             self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
             if challenge: self.send_header("WWW-Authenticate",'Basic realm="RecoveryDesk local pilot", charset="UTF-8"')
             self.end_headers()
@@ -122,9 +149,14 @@ def make_server(store,password,port=8765):
             if self.headers.get("Content-Type","").split(";")[0]!="application/json":
                 self.send_json(415,{"error":"JSON required"});return
             try:
-                n=int(self.headers.get("Content-Length","0"))
+                if self.headers.get("Transfer-Encoding") is not None:raise ValueError("Transfer encoding not supported")
+                lengths=self.headers.get_all("Content-Length",[])
+                if len(lengths)!=1 or not re.fullmatch(r"[0-9]{1,6}",lengths[0]):raise ValueError("Invalid request size")
+                n=int(lengths[0])
                 if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
-                data=json.loads(self.rfile.read(n))
+                raw=self.rfile.read(n)
+                if len(raw)!=n:raise ValueError("Incomplete request")
+                data=json.loads(raw,parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid JSON number")))
                 if self.path=="/api/california/cases":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
@@ -160,6 +192,7 @@ def make_server(store,password,port=8765):
                     action=data.get("action")
                     id=data.get("id")
                     if action=="add":
+                        if data.get("synthetic") is not True:raise ValueError("Real contact intake disabled pending production privacy review")
                         result={"id":owners.add(data.get("owner_type"),data.get("display_name"),data.get("channel"),data.get("contact"),data.get("consent"),data.get("consent_version"),data.get("source"),data.get("synthetic",False))}
                     elif action=="review":
                         owners.review(id,data.get("request_confirmed"),data.get("role_confirmed"));result={"ok":True}
@@ -178,28 +211,32 @@ def make_server(store,password,port=8765):
                     else:raise ValueError("Unsupported research action")
                 else:result=dispatch(store,data)
                 self.send_json(200,result)
+            except (socket.timeout,TimeoutError):
+                self.close_connection=True
             except (ValueError,TypeError,KeyError) as e:
                 self.send_json(400,{"error":str(e)[:200]})
             except Exception:
                 self.send_json(500,{"error":"Operation failed; no details exposed"})
-    return ThreadingHTTPServer(("127.0.0.1",port),Handler)
+    return LocalServer(("127.0.0.1",port),Handler)
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--db",default="private_data/pilot.sqlite3")
     parser.add_argument("--port",type=int,default=8765)
+    parser.add_argument("--seed-demo",action="store_true",help="Explicitly seed fictional Texas leads; default workspace is empty")
     args=parser.parse_args()
     path=Path(args.db).expanduser()
     path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     if os.name=="posix": os.umask(0o077)
     store=PilotStore(path)
-    for args_ in [("DEMO-001","Demo Alpha Manufacturing LLC","Houston",2750000),("DEMO-002","Demo Cedar Logistics LLC","Dallas",1250000),("DEMO-003","Demo Bayou Supply Inc.","Beaumont",880000),("DEMO-004","Demo Summit Services LLC","Austin",500000)]:
+    for args_ in ([("DEMO-001","Demo Alpha Manufacturing LLC","Houston",2750000),("DEMO-002","Demo Cedar Logistics LLC","Dallas",1250000),("DEMO-003","Demo Bayou Supply Inc.","Beaumont",880000),("DEMO-004","Demo Summit Services LLC","Austin",500000)] if args.seed_demo else []):
         store.add(*args_)
     password=os.environ.get("RECOVERYDESK_PASSWORD") or secrets.token_urlsafe(24)
     server=make_server(store,password,args.port)
     print(f"Local pilot: http://127.0.0.1:{server.server_port}/")
     print("User: operator")
-    print("Password:",password)
+    if "RECOVERYDESK_PASSWORD" not in os.environ:print("Temporary local password:",password)
+    else:print("Password configured via environment (not printed).")
     print("Synthetic records only; never expose this server to the internet.")
     try: server.serve_forever()
     except KeyboardInterrupt: pass
