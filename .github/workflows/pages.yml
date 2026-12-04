@@ -2,7 +2,7 @@ name: Publish RecoveryDesk demo
 on:
   push:
     branches: [main]
-    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, '*.py', '.github/workflows/pages.yml']
+    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, desk.css, '*.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,12 +35,23 @@ jobs:
           python -c "from pathlib import Path; Path('/tmp/recoverydesk-owners.js').write_text(Path('owners.html').read_text().split('<script>',1)[1].split('</script>',1)[0]); Path('/tmp/recoverydesk-owner-demo.js').write_text(Path('owner-demo.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/recoverydesk-owners.js
           node --check /tmp/recoverydesk-owner-demo.js
+      - name: Install browser test dependency
+        run: python -m pip install playwright
+      - name: Run desktop and mobile smoke tests
+        run: python browser_check.py
+      - name: Preserve synthetic UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-review
+          path: ui-review/
+          if-no-files-found: ignore
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - run: |
           mkdir -p _site
-          cp index.html owner-demo.html _site/
+          cp index.html owner-demo.html desk.css _site/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
