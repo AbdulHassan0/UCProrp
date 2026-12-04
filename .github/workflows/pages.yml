@@ -2,7 +2,7 @@ name: Publish RecoveryDesk demo
 on:
   push:
     branches: [main]
-    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, california.html, california-claim.html, california-cases.html, desk.css, '*.py', '.github/workflows/pages.yml']
+    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, california.html, california-claim.html, california-cases.html, california-readiness.json, desk.css, '*.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
