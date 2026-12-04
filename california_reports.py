@@ -67,7 +67,10 @@ class CaliforniaReports:
         with self.store.tx() as c:
             result=c.execute("INSERT OR IGNORE INTO ca_reports VALUES(?,?,?,?,?)",(key,clean["generated_at"],stamp(),provenance,payload))
             return {"report_id":key,"duplicate":result.rowcount==0}
-    def sample(self):return self.ingest(fixture(),synthetic=True)
+    def sample(self):
+        report=fixture()
+        report["generated_at"]="2026-01-01T00:00:00+00:00"
+        return self.ingest(report,synthetic=True)
     def snapshot(self):
         with self.store.tx() as c:
             rows=c.execute("SELECT * FROM ca_reports ORDER BY imported_at DESC LIMIT 30").fetchall()
