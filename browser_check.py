@@ -115,6 +115,37 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" real dashboard overflow"
         page.screenshot(path=OUT/(label+"-real-dashboard.png"),full_page=True)
         assert not errors,errors
+        page.get_by_role("link",name="Claim assistant",exact=True).click()
+        expect(page.locator("h1")).to_have_text("Work through your first claim")
+        expect(page.locator(".candidate")).to_contain_text("$6,985.17")
+        expect(page.locator(".candidate")).to_contain_text("10/10")
+        expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
+        expect(page.locator("#next")).to_be_disabled()
+        expect(page.locator("#steps button").nth(3)).to_be_disabled()
+        # Isolated UI assertions only; these checks are not actual confirmations.
+        for step in range(7):
+            expect(page.locator("#stepNumber")).to_have_text(f"Step {step+1} of 7")
+            if step==3:
+                expect(page.locator("pre")).to_contain_text("Thank you for requesting information")
+                expect(page.locator("#saveDraft")).to_be_disabled()
+            for check in page.locator("#checks input").all():
+                check.check()
+            expect(page.locator("#next")).to_be_enabled()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" assistant overflow"
+            if step==3:
+                expect(page.locator("#saveDraft")).to_be_enabled()
+                page.screenshot(path=OUT/(label+"-claim-assistant.png"),full_page=True)
+            page.locator("#next").click()
+        expect(page.locator("#progress")).to_have_text("7 of 7 confirmed")
+        expect(page.locator("#status")).to_contain_text("No independent recovery verification")
+        page.locator("#steps button").nth(1).click()
+        page.locator("#checks input").first.uncheck()
+        expect(page.locator("#progress")).to_have_text("1 of 7 confirmed")
+        expect(page.locator("#steps button").nth(3)).to_be_disabled()
+        page.locator("#reset").click()
+        expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
+        assert not errors,errors
+        print(label+": real-record claim assistant sequence passed")
         print(label+": real California dashboard passed; synthetic workflows isolated")
         page.close()
     browser.close()
