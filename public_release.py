@@ -56,7 +56,7 @@ def build(root,dest):
         if p.stat().st_size>2*1024*1024:raise ValueError("Unexpectedly large public asset")
         if name.endswith(".html"):
             h=p.read_text(encoding="utf-8")
-            if re.search(r'(?i)(?:fetch\s*\(\s*["\x27]/api/|action\s*=\s*["\x27]/api/|href\s*=\s*["\x27]/(?:desk|owners|research|correspondence|california/cases)(?:["\x27?]))',h):
+            if re.search(r'(?i)(?:fetch\s*\(\s*["\x27]/api/|action\s*=\s*["\x27]/api/|href\s*=\s*["\x27]/(?:desk|owners|research|correspondence|claim-queue|california/cases)(?:["\x27?]))',h):
                 raise ValueError("Private API or workspace referenced from public asset")
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".rd-release-",dir=dest.parent) as tmp:
