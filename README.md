@@ -84,3 +84,19 @@ Run `python private_server.py` and open http://127.0.0.1:8765/desk using the loc
 The owner case tracker accepts explicitly confirmed simulated claimant reports only after a non-estate synthetic inquiry has reached claimant-controlled handoff. Filing, pending status, resolution and closure are distinct milestones. Withdrawal removes the inquiry from active work and prevents later case updates. Milestones are not proof of claim, payment or recovery. No real filing occurs.
 
 The public demo is still synthetic. Public display-size preferences may be retained in browser storage; lead records are not. The private application remains local-only, with no real email delivery or production claim handling. Review legal, privacy, secure deployment, retention and permission requirements before using actual records.
+
+## California pilot: official bulk source
+
+The official download page is https://www.sco.ca.gov/upd_download_property_records.html (files are updated Thursdays). Start with the $500+ archive. Inspiration: https://github.com/brshallo/escheat-finder (public methodological overview, not reusable matching code; the referenced project is noncommercial).
+
+Run an explicitly initiated local download and aggregate analysis:
+
+    python california_source.py --download --output private_reports/ca-summary.json
+
+Or process a locally downloaded official file:
+
+    python california_source.py private_data/california.zip --output private_reports/ca-summary.json
+
+The command uses temporary local storage for ZIP bytes and keyed property ID deduplication, accepts unambiguous property ID and cash balance columns or explicit mappings, excludes conflicting balances, and suppresses small groups. It returns counts and cash totals by value band, not owner records or contact information. Source schema and live archive access still require independent live verification. The CLI has a fixed official endpoint, no redirect bypass, no retries, and size/deadline bounds. No scheduled download, real outreach, claim filing, fee collection, or production owner matching is enabled.
+
+California agreements and licensing must be assessed separately from Texas. See https://sco.ca.gov/upd_faq_investigator_about_q01.html and CCP 1582. Official investigator agreements, post-transfer eligibility, signed disclosure and no upfront payment are required considerations; no fee above 10% of the recovered property under the ordinary state-property rule. The current Texas simulation is not a California agreement or filing engine.
