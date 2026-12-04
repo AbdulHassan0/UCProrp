@@ -56,10 +56,8 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: |
-          mkdir -p _site
-          cp index.html owner-demo.html california-claim.html desk.css _site/
-          touch _site/.nojekyll
+      - name: Build and verify allowlisted public release
+        run: python public_release.py --output _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
