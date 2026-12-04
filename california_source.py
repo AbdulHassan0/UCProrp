@@ -36,9 +36,21 @@ def csv_input(path):
     if path.suffix.lower()==".zip":
         with zipfile.ZipFile(path) as z:
             members=[m for m in z.infolist() if not m.is_dir() and m.filename.lower().endswith(".csv")]
-            if len(members)!=1:raise ValueError("ZIP must contain exactly one CSV")
-            if members[0].file_size>MAX_UNCOMPRESSED:raise ValueError("Archive exceeds configured size limit")
-            with z.open(members[0]) as b,io.TextIOWrapper(b,encoding="utf-8-sig",errors="strict",newline="") as f:yield f
+            if not 1<=len(members)<=32:raise ValueError("ZIP must contain 1–32 CSV partitions")
+            if sum(m.file_size for m in members)>MAX_UNCOMPRESSED:raise ValueError("Archive exceeds configured size limit")
+            def combined():
+                expected=None
+                for member in sorted(members,key=lambda m:m.filename):
+                    with z.open(member) as b,io.TextIOWrapper(b,encoding="utf-8-sig",errors="strict",newline="") as f:
+                        reader=csv.reader(f)
+                        header=next(reader,None)
+                        if not header:raise ValueError("Empty CSV partition")
+                        if expected is None:
+                            expected=header
+                            yield header
+                        elif header!=expected:raise ValueError("CSV partition headers differ")
+                        yield from reader
+            yield combined()
     elif path.suffix.lower()==".csv":
         if path.stat().st_size>MAX_UNCOMPRESSED:raise ValueError("CSV exceeds configured size limit")
         with path.open(encoding="utf-8-sig",newline="") as f:yield f
@@ -53,15 +65,18 @@ def summarize(path,id_column=None,amount_column=None,minimum_group=10):
             con.execute("CREATE TABLE p(id BLOB PRIMARY KEY, amount INTEGER NOT NULL, conflict INTEGER NOT NULL DEFAULT 0)")
             scanned=invalid=duplicates=0
             with csv_input(path) as f:
-                reader=csv.DictReader(f)
-                headers=reader.fieldnames or []
+                reader=iter(f) if Path(path).suffix.lower()==".zip" else csv.reader(f)
+                headers=next(reader,[])
                 if len(headers)!=len(set(headers)):raise ValueError("Duplicate column headers")
                 pid=column(headers,id_column,{"PROPERTYID","PROPERTYIDNUMBER","PROPID"})
-                amount=column(headers,amount_column,{"CURRENTCASHBALANCE","CASHBALANCE","AVAILABLEBALANCE","AMOUNT","CASHREPORTED"})
+                amount=column(headers,amount_column,{"CURRENTCASHBALANCE"}) if amount_column or any(norm(h)=="CURRENTCASHBALANCE" for h in headers) else column(headers,None,{"CASHBALANCE","AVAILABLEBALANCE","AMOUNT","CASHREPORTED"})
+                id_idx,amount_idx=headers.index(pid),headers.index(amount)
                 for row in reader:
                     scanned+=1
-                    ident=(row.get(pid) or "").strip()
-                    value=cents(row.get(amount))
+                    if len(row)!=len(headers):
+                        invalid+=1;continue
+                    ident=row[id_idx].strip()
+                    value=cents(row[amount_idx])
                     if not ident or len(ident)>128 or value is None:
                         invalid+=1;continue
                     digest=hashlib.blake2b(ident.encode(),key=key,digest_size=24).digest()
