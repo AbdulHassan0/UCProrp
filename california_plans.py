@@ -64,4 +64,5 @@ class CaliforniaPlans:
             rows=[dict(r) for r in c.execute("SELECT * FROM ca_plans ORDER BY updated_at DESC LIMIT 200")]
             for r in rows:
                 r["events"]=[dict(e) for e in c.execute("SELECT event,at FROM ca_plan_events WHERE plan_id=? ORDER BY seq",(r["id"],))]
-        return {"plans":rows,"actual_claims_filed":0,"payments_processed":0}
+            counts=c.execute("SELECT count(CASE WHEN stage NOT IN ('closed','withdrawn') THEN 1 END) AS active, count(CASE WHEN stage IN ('claimant_reported_filed','claimant_reported_resolved') THEN 1 END) AS reported FROM ca_plans").fetchone()
+        return {"plans":rows,"counts":dict(counts),"actual_claims_filed":0,"payments_processed":0}
