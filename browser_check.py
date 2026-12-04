@@ -74,6 +74,17 @@ with sync_playwright() as p:
         expect(page.locator("#scoreSelection")).to_contain_text("3,364,790")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" California preview overflow"
         page.screenshot(path=OUT/(label+"-california-preview.png"),full_page=True)
+        page.get_by_role("link",name="California claim preparation planner").click()
+        expect(page.locator("h1")).to_have_text("Plan your California claim")
+        page.locator("#role").select_option("estate")
+        expect(page.locator("#items")).to_contain_text("lawful representative")
+        page.locator("#status").select_option("pretransfer")
+        expect(page.locator("#hold")).to_contain_text("Do not enter a recovery agreement")
+        page.locator("#items input").first.check()
+        expect(page.locator("#progress")).to_contain_text("1 of 5")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" claimant planner overflow"
+        page.screenshot(path=OUT/(label+"-california-planner.png"),full_page=True)
+        page.go_back()
         page.locator("[data-view=leads]").click()
         page.locator("nav a[href='owner-demo.html']").click()
         expect(page.locator("h1")).to_have_text("Owner assistance")
@@ -174,6 +185,29 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"California desktop overflow"
         page.screenshot(path=OUT/"private-california-desktop.png",full_page=True)
         assert not errors,errors
+        page.goto(base+"/california/cases")
+        expect(page.locator("#plans")).to_contain_text("No plans in this view")
+        expect(page.locator("#add")).to_be_disabled()
+        page.locator("#propertyStatus").select_option("available")
+        page.locator("#requested").check()
+        page.locator("#free").check()
+        page.locator("#add").click()
+        expect(page.locator("#plans")).to_contain_text("Preparation")
+        page.get_by_label("Confirm this requested update is accurate.").check()
+        page.get_by_role("button",name="Record self-service handoff").click()
+        expect(page.locator("#plans")).to_contain_text("State handoff recorded")
+        page.get_by_label("Confirm this requested update is accurate.").check()
+        page.get_by_role("button",name="Record reported filing").click()
+        expect(page.locator("#plans")).to_contain_text("Claimant reported filing")
+        page.reload()
+        expect(page.locator("#plans")).to_contain_text("Claimant reported filing")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"California case register desktop overflow"
+        page.screenshot(path=OUT/"private-california-cases-desktop.png",full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"California case register mobile overflow"
+        page.screenshot(path=OUT/"private-california-cases-mobile.png",full_page=True)
+        assert not errors,errors
+        print("California claimant planner and case register passed")
         print("California market: authenticated report workflow passed")
         print("Private desk: authenticated local workflow passed")
     finally:
