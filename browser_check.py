@@ -176,6 +176,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         page.screenshot(path=OUT/"private-mobile.png",full_page=True)
         assert not errors,errors
         page.goto(base+"/california")
+        expect(page.locator("#activePlans")).to_have_text("0")
+        expect(page.locator("#reportedPlans")).to_have_text("0")
         expect(page.locator("#report")).to_contain_text("No verified bulk-file report available")
         expect(page.get_by_role("button",name="Load fictional sample")).to_have_count(0)
         expect(page.locator("#caseScore")).to_be_disabled()
