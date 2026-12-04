@@ -17,6 +17,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pilot_store import PilotStore
 from research_review import ResearchReview
+from business_correspondence import BusinessCorrespondence
 from owner_intake import OwnerIntake
 from work_desk import WorkDesk
 from california_reports import CaliforniaReports
@@ -80,6 +81,8 @@ def make_server(store,password,port=8765):
     page=Path(__file__).with_name("operator.html").read_bytes()
     research_page=Path(__file__).with_name("research.html").read_bytes()
     research=ResearchReview(store)
+    correspondence=BusinessCorrespondence(store,research)
+    correspondence_page=Path(__file__).with_name('correspondence.html').read_bytes()
     owners=OwnerIntake(store)
     desk=WorkDesk(store)
     california=CaliforniaReports(store)
@@ -127,6 +130,8 @@ def make_server(store,password,port=8765):
             elif path=="/api/california": self.send_json(200,california.snapshot())
             elif path=="/desk": self.send_bytes(200,desk_page,"text/html; charset=utf-8")
             elif path=="/api/desk": self.send_json(200,desk.snapshot())
+            elif path=="/correspondence": self.send_bytes(200,correspondence_page,"text/html; charset=utf-8")
+            elif path=="/api/correspondence": self.send_json(200,correspondence.snapshot())
             elif path=="/research": self.send_bytes(200,research_page,"text/html; charset=utf-8")
             elif path=="/owners": self.send_bytes(200,owners_page,"text/html; charset=utf-8")
             elif path=="/api/owners": self.send_json(200,owners.snapshot())
@@ -142,7 +147,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score","/api/california/cases"):
+            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score","/api/california/cases","/api/correspondence"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -157,7 +162,24 @@ def make_server(store,password,port=8765):
                 raw=self.rfile.read(n)
                 if len(raw)!=n:raise ValueError("Incomplete request")
                 data=json.loads(raw,parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid JSON number")))
-                if self.path=="/api/california/cases":
+                if self.path=="/api/correspondence":
+                    if not isinstance(data,dict):raise ValueError("Expected object")
+                    action=data.get("action");eid=data.get("id")
+                    if action=="review":
+                        fields={"action","id","legal_entity","official_site","published_role","independent_source","confirmed"}
+                        if set(data)!=fields:raise ValueError("Unexpected review fields")
+                        result=correspondence.review(eid,data["legal_entity"],data["official_site"],data["published_role"],data["independent_source"],data["confirmed"])
+                    elif action=="start":
+                        if set(data)!={"action","id","requested","channel_confirmed","free_option"}:raise ValueError("Unexpected request fields")
+                        result=correspondence.start(eid,data["requested"],data["channel_confirmed"],data["free_option"])
+                    elif action=="draft":
+                        if set(data)!={"action","id","confirmed"} or data["confirmed"] is not True:raise ValueError("Explicit draft review required")
+                        result=correspondence.draft(eid)
+                    elif action in ("prepare","reported_sent","replied","close","withdraw"):
+                        if set(data)!={"action","id","confirmed"}:raise ValueError("Unexpected correspondence fields")
+                        result=correspondence.step(eid,action,data["confirmed"])
+                    else:raise ValueError("Unsupported correspondence action; no sending available")
+                elif self.path=="/api/california/cases":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
                     if action=="add":
