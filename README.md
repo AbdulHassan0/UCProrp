@@ -68,3 +68,11 @@ mail_sandbox.py can capture an approved synthetic email at 127.0.0.1:1025 (or an
 Import the resulting test reply in the operator dashboard, after marking simulated send and explicitly reviewing the message. Message-ID replay is deduplicated; ambiguous replies require manual review; opt-outs suppress the synthetic company/domain. No remote SMTP or real email addresses are allowed.
 
 Real hosted backend, live source validation, legal clearance, email provider credentials and consent-controlled outreach remain pending. Public Pages remains a synthetic UI, not the operator backend.
+
+## v0.6: owner inquiries
+
+The private operator now includes /owners, an authenticated local workspace for recording owner-requested assistance. Individuals, businesses and estates can select email or phone. Only explicit, versioned consent and an owner-provided contact may be recorded; this is not a public registration form. No scraped contacts, no bulk personal-data import, no outbound delivery, no ownership certification. Estate handoff remains blocked pending separate authority/legal review.
+
+The intake records request/role review, free state option disclosure, claimant-controlled handoff, closure and withdrawal. Withdrawal removes contact/name from active records and retains a keyed suppression digest to block re-entry. Database, backups and SQLite remnants require protected local storage and a retention policy; removal from records is not forensic deletion. Do not use real inquiries until privacy and legal review is complete. The public owner-demo.html page uses fixed fictional samples and no storage or data collection.
+
+Real listing acquisition, Render and email account integration remain paused.
