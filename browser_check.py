@@ -80,3 +80,66 @@ with sync_playwright() as p:
         print(label+": dashboard and owner journey passed")
         page.close()
     browser.close()
+
+
+# Exercise the real authenticated local server and persistent work desk.
+from tempfile import TemporaryDirectory
+from threading import Thread
+from pilot_store import PilotStore
+from private_server import make_server
+from owner_intake import OwnerIntake,CONSENT_VERSION
+with TemporaryDirectory() as tmp, sync_playwright() as p:
+    store=PilotStore(Path(tmp)/"browser.sqlite3")
+    store.add("DEMO-091","Demo Desk LLC","Houston",900000)
+    password="browser-test-password-123"
+    server=make_server(store,password,0)
+    thread=Thread(target=server.serve_forever,daemon=True)
+    thread.start()
+    base=f"http://127.0.0.1:{server.server_port}"
+    chrome=shutil.which("google-chrome") or shutil.which("chromium")
+    browser=p.chromium.launch(executable_path=chrome,headless=True,args=["--no-sandbox"]) if chrome else p.chromium.launch(headless=True)
+    try:
+        page=browser.new_page(viewport={"width":1440,"height":900},http_credentials={"username":"operator","password":password},reduced_motion="reduce")
+        errors=[]
+        page.on("pageerror",lambda e:errors.append(str(e)))
+        page.goto(base+"/desk")
+        expect(page.locator("#tasks")).to_contain_text("Research sample contact")
+        page.get_by_role("button",name="Defer",exact=True).click()
+        expect(page.locator("#tasks")).to_contain_text("No matching tasks")
+        page.locator("#visibility").select_option("deferred")
+        page.get_by_role("button",name="Resume",exact=True).click()
+        page.locator("#visibility").select_option("active")
+        page.get_by_role("link",name="Open workspace").click()
+        expect(page.locator("#search")).to_have_value("DEMO-091")
+        expect(page.locator("#detail")).to_contain_text("Demo Desk LLC")
+        page.get_by_role("button",name="Run fixture research").click()
+        expect(page.locator("#detail")).to_contain_text("@demo-091.example")
+        page.goto(base+"/owners")
+        page.locator("#sample").click()
+        page.locator("#consent").check()
+        page.locator("#add").click()
+        expect(page.locator("#rows")).to_contain_text("Demo Individual")
+        page.get_by_label("Confirmed the owner requested assistance").check()
+        page.get_by_label("Confirmed claimant or representative role (not ownership proof)").check()
+        page.get_by_role("button",name="Review inquiry").click()
+        page.get_by_label("Free state option explained").check()
+        page.get_by_label("Claimant will file directly").check()
+        page.get_by_role("button",name="Record handoff").click()
+        expect(page.locator("#rows")).to_contain_text("handoff")
+        page.goto(base+"/desk")
+        expect(page.locator("#cases")).to_contain_text("Handoff recorded")
+        page.get_by_label("Confirmed simulated claimant report (not a real filing)").check()
+        page.get_by_role("button",name="Record status").click()
+        expect(page.locator("#cases")).to_contain_text("Sample filing reported")
+        page.screenshot(path=OUT/"private-desktop.png",full_page=True)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"private desk mobile overflow"
+        page.screenshot(path=OUT/"private-mobile.png",full_page=True)
+        assert not errors,errors
+        print("Private desk: authenticated local workflow passed")
+    finally:
+        browser.close()
+        server.shutdown()
+        server.server_close()
+        thread.join()
