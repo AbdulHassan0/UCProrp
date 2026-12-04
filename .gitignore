@@ -1,0 +1,13 @@
+private_data/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.eml
+.env
+.env.*
+__pycache__/
+*.pyc
+.venv/
+private_reports/
