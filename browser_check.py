@@ -64,7 +64,9 @@ with sync_playwright() as p:
         page.locator("[data-view=sources]").click()
         expect(page.locator("#caExample")).to_contain_text("84M+")
         expect(page.locator("#caExample")).to_contain_text("$15B+")
-        expect(page.locator("#caArchiveStatus")).to_contain_text("No validated archive report")
+        expect(page.locator("#caArchiveStatus")).to_contain_text("All four CSV partitions validated")
+        expect(page.locator("#caExample")).to_contain_text("3,364,790")
+        expect(page.locator("#caBands .ca-band")).to_have_count(8)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" California preview overflow"
         page.screenshot(path=OUT/(label+"-california-preview.png"),full_page=True)
         page.locator("[data-view=leads]").click()
