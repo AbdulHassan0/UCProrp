@@ -50,6 +50,13 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(row["id"],id)
         self.assertEqual(row["stage"],"self_service_handoff")
         self.assertEqual(set(row),{"id","role","property_status","stage","created_at","updated_at","events"})
+    def test_dashboard_counts(self):
+        self.assertEqual(self.plans.snapshot()["counts"],{"active":0,"reported":0})
+        a=self.add();b=self.add()
+        self.plans.advance(a,"handoff",True)
+        self.plans.advance(a,"filed",True)
+        self.plans.advance(b,"withdraw",True)
+        self.assertEqual(self.plans.snapshot()["counts"],{"active":1,"reported":1})
     def test_audit_immutable(self):
         self.add()
         with self.assertRaises(sqlite3.IntegrityError):
