@@ -1,0 +1,53 @@
+"""Build a strictly allowlisted public release. Never copy private data or API pages."""
+import argparse,json,re,shutil,tempfile
+from pathlib import Path
+PUBLIC_FILES=("index.html","owner-demo.html","california-claim.html","desk.css")
+def check_aggregate(root):
+    r=json.loads((root/"california-readiness.json").read_text(encoding="utf-8"))
+    if r.get("state")!="CA" or r.get("version")!="ca-cash-readiness-v1" or r.get("owner_records_exported")!=0:
+        raise ValueError("Invalid public aggregate provenance")
+    if set(r)!={"version","state","processed_at","source","snapshot_date","rows_scanned","unique_properties","invalid_rows","conflicting_properties","groups","owner_records_exported","note"}:
+        raise ValueError("Unexpected public aggregate keys")
+    groups=r["groups"]
+    if len(groups)!=12 or [g["score"] for g in groups]!=list(range(11))+[None]:
+        raise ValueError("Unexpected score groups")
+    for g in groups:
+        if set(g)!={"score","count","cash_cents"}:raise ValueError("Unexpected score fields")
+        n,v=g["count"],g["cash_cents"]
+        if type(n) is not int or type(v) is not int or n<0 or v<0 or 0<n<10 or (n==0 and v!=0):
+            raise ValueError("Unpublishable score group")
+    total=sum(g["count"] for g in groups)
+    cash=sum(g["cash_cents"] for g in groups)
+    if total!=r["unique_properties"]:raise ValueError("Aggregate count mismatch")
+    html=(root/"index.html").read_text(encoding="utf-8")
+    visible={int(s):(int(n),int(v)) for s,n,v in re.findall(r'data-score="(\d+)" data-count="(\d+)" data-cents="(\d+)"',html)}
+    expected={g["score"]:(g["count"],g["cash_cents"]) for g in groups if g["score"] is not None and g["count"]}
+    if visible!=expected or sum(n for n,v in visible.values())!=total or sum(v for n,v in visible.values())!=cash:
+        raise ValueError("Public score display does not reconcile to aggregate")
+    return {"unique_properties":total,"cash_cents":cash}
+
+def build(root,dest):
+    root=Path(root).resolve(strict=True);dest=Path(dest).absolute()
+    if dest.exists() or dest.is_symlink():raise FileExistsError("Release destination must be new")
+    totals=check_aggregate(root)
+    for name in PUBLIC_FILES:
+        p=root/name
+        if p.is_symlink() or not p.is_file():raise ValueError("Missing or linked public asset")
+        if p.stat().st_size>2*1024*1024:raise ValueError("Unexpectedly large public asset")
+        if name.endswith(".html"):
+            h=p.read_text(encoding="utf-8")
+            if re.search(r'(?i)(?:fetch\s*\(\s*["\x27]/api/|action\s*=\s*["\x27]/api/|href\s*=\s*["\x27]/(?:desk|owners|research|california/cases)(?:["\x27?]))',h):
+                raise ValueError("Private API or workspace referenced from public asset")
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".rd-release-",dir=dest.parent) as tmp:
+        stage=Path(tmp)/"site";stage.mkdir()
+        for name in PUBLIC_FILES:shutil.copyfile(root/name,stage/name)
+        (stage/".nojekyll").touch()
+        if set(p.name for p in stage.iterdir())!=set(PUBLIC_FILES)|{".nojekyll"}:raise ValueError("Unexpected public release file")
+        stage.rename(dest)
+    return totals
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--root",default=".");p.add_argument("--output",default="_site")
+    a=p.parse_args();print(json.dumps(build(a.root,a.output),sort_keys=True))
