@@ -62,9 +62,9 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" mixed queue overflow"
         page.locator("#reset").click()
         page.locator("[data-view=sources]").click()
-        expect(page.locator("#caExample")).to_contain_text("Fictional aggregate example")
-        page.locator("#caToggle").click()
-        expect(page.locator("#caBands .ca-band")).to_have_count(7)
+        expect(page.locator("#caExample")).to_contain_text("84M+")
+        expect(page.locator("#caExample")).to_contain_text("$15B+")
+        expect(page.locator("#caArchiveStatus")).to_contain_text("No validated archive report")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" California preview overflow"
         page.screenshot(path=OUT/(label+"-california-preview.png"),full_page=True)
         page.locator("[data-view=leads]").click()
@@ -145,14 +145,14 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         page.screenshot(path=OUT/"private-mobile.png",full_page=True)
         assert not errors,errors
         page.goto(base+"/california")
-        page.get_by_role("button",name="Load fictional sample").click()
-        expect(page.locator("#report")).to_contain_text("Fictional sample")
-        expect(page.locator("#report .band")).to_have_count(8)
+        expect(page.locator("#report")).to_contain_text("No verified bulk-file report available")
+        expect(page.get_by_role("button",name="Load fictional sample")).to_have_count(0)
+        expect(page.locator("main")).to_contain_text("84M+")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"California mobile overflow"
         page.screenshot(path=OUT/"private-california-mobile.png",full_page=True)
         page.set_viewport_size({"width":1440,"height":900})
         page.reload()
-        expect(page.locator("#report")).to_contain_text("Fictional sample")
+        expect(page.locator("#report")).to_contain_text("No verified bulk-file report available")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"California desktop overflow"
         page.screenshot(path=OUT/"private-california-desktop.png",full_page=True)
         assert not errors,errors
