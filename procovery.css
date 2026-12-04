@@ -4,3 +4,11 @@
 @media(max-width:950px){.pro-header{padding:0 24px;gap:0}.pro-header nav{gap:16px}.pro-header nav a[aria-current="page"]:after{bottom:0}.pro-hero{gap:24px}.pro-overview{grid-template-columns:1fr}.pro-header .pro-brand-wrap{flex-wrap:wrap}}
 @media(max-width:720px){:root{font-size:16px}.pro-header{padding:0 16px;display:block}.pro-brand{font-size:1.32rem;padding:14px 0}.pro-header nav{gap:4px 17px;padding:0 0 8px}.pro-header nav a,.pro-header>a:not(.pro-brand){min-height:40px;font-size:.83rem;white-space:normal}.pro-header .pro-page{font-size:.82rem}.pro-header .pro-page:before{margin-right:9px}.pro-header .pro-brand-wrap{gap:9px}main{padding:24px 16px}h1{font-size:1.85rem}.pro-hero{grid-template-columns:1fr;gap:20px;padding:0 0 20px}.pro-next{padding:18px}.metrics{grid-template-columns:1fr}.metric{border-right:0;border-bottom:1px solid var(--line);padding:16px 18px}.metric:last-child{border-bottom:0}.metric strong{font-size:1.75rem}.panel,.card{padding:16px}.grid{grid-template-columns:1fr;gap:16px}.pro-bar{grid-template-columns:42px minmax(0,1fr) 84px;gap:8px;font-size:.83rem}.score-row{grid-template-columns:45px minmax(0,1fr)}.score-cash{grid-column:2;text-align:left}.ca-band{grid-template-columns:1fr;gap:4px}.ca-band-track{grid-column:1}.pro-action{max-width:100%;white-space:normal}.pro-legacy .score-top>div{flex-basis:100%}.pro-section-heading{align-items:flex-start}.statusrow{padding:10px 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Readouts and wizard hierarchy. */
+#score{font-size:2rem;font-weight:680;letter-spacing:-.035em;background:none;color:var(--green-dark);padding:12px 0 4px}
+.candidate .score{font-size:.91rem;font-weight:650;align-self:flex-start}
+#operations .statusrow:last-of-type{border-bottom:0}
+#groups .row:last-child,.score-row:last-child{border-bottom:0}
+.pro-header .pro-brand:focus-visible{outline-offset:-2px}
+@media(min-width:721px){.pro-header{padding-inline:max(24px,calc((100% - 1240px)/2))}.pro-header nav{justify-content:flex-end}}
+@media(max-width:720px){.pro-header .pro-page{display:none}}
