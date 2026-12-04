@@ -222,6 +222,42 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"California case register mobile overflow"
         page.screenshot(path=OUT/"private-california-cases-mobile.png",full_page=True)
         assert not errors,errors
+        page.goto(base+"/correspondence")
+        expect(page.locator("#rows")).to_contain_text("No accepted evidence")
+        expect(page.locator("#metrics")).to_contain_text("Recorded threads")
+        from research_review import ResearchReview
+        from datetime import datetime,timezone
+        fixture_review=ResearchReview(store)
+        fixture_review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Browser Org","city":"Sacramento","website":"https://fixture-browser-org.com/","identity_evidence":"Offline browser fixture","contacts":[{"type":"published_role","email":"finance@fixture-browser-org.com","source":"https://fixture-browser-org.com/contact"}]}]})
+        eid=next(r["evidence_id"] for r in fixture_review.snapshot()["evidence"] if r["company"]=="Fixture Browser Org")
+        fixture_review.decide(eid,"accepted",True)
+        page.reload()
+        expect(page.locator("#rows")).to_contain_text("Fixture Browser Org")
+        page.get_by_text("Review four evidence checks",exact=True).click()
+        for text in ["Legal entity independently verified (3 points)","Official business website verified (2 points)","Departmental address visible on the source (2 points)","Independent supporting source checked (2 points)","I actually reviewed these evidence checks."]:
+            page.get_by_label(text,exact=True).check()
+        page.get_by_role("button",name="Save confidence review").click()
+        expect(page.locator("#rows")).to_contain_text("9/10")
+        expect(page.get_by_role("button",name="Record requested correspondence")).to_be_disabled()
+        for text in ["Organization actually requested this information.","Organization confirmed this role mailbox for its reply.","Free state recovery option explained."]:
+            page.get_by_label(text,exact=True).check()
+        page.get_by_role("button",name="Record requested correspondence").click()
+        expect(page.locator("#rows")).to_contain_text("Request confirmed")
+        page.get_by_label("Confirm this update is accurate.").check()
+        page.get_by_role("button",name="Prepare requested reply").click()
+        expect(page.locator("#rows")).to_contain_text("Draft prepared")
+        page.get_by_label("Confirm this update is accurate.").check()
+        page.get_by_role("button",name="Review draft").click()
+        expect(page.locator("#draftPanel")).to_be_visible()
+        expect(page.locator("#draftBody")).to_have_value(__import__("re").compile("Thank you for requesting information"))
+        expect(page.locator("#draftTo")).to_have_value("finance@fixture-browser-org.com")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"correspondence mobile overflow"
+        page.locator("#hideDraft").click()
+        page.get_by_role("button",name="Withdraw / suppress domain").click()
+        expect(page.locator("#rows")).to_contain_text("Withdrawn / suppressed")
+        expect(page.get_by_role("button",name="Review draft")).to_have_count(0)
+        assert not errors,errors
+        print("Requested business correspondence and withdrawal passed")
         print("California claimant planner and case register passed")
         print("California market: authenticated report workflow passed")
         print("Private desk: authenticated local workflow passed")
