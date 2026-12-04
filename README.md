@@ -118,3 +118,12 @@ Start the local operator with `python private_server.py` and open http://127.0.0
 The private draft can be copied into Gmail for manually reviewed requested correspondence. The app does not connect to Gmail, send messages, read an inbox or verify delivery. Recorded sent and reply milestones are operator-reported; dashboard counts represent current thread stages rather than cumulative conversion metrics. Withdrawal suppresses the domain in the existing research registry. A prepared reply is not an actual sent email. Do not record a fictional request in the operating database.
 
 No private correspondence pages, databases or contact records are deployed to Pages. Commercial launch remains subject to the launch runbook and actual user-approved hosting and communication requirements.
+
+
+## Private Claim Assistant queue
+
+Run `python private_server.py` and open http://127.0.0.1:8765/claim-queue. Add one claimant-requested assessment at a time using the current official listing and the authorized representative's confirmed request. The server accepts only v2 score-10 cases with confirmed authority, current availability and free-option disclosure. Verify business size independently; select unknown if not established.
+
+The queue reviews all enrolled eligible cases, prioritizing verified small businesses, then individuals, unknown-size businesses and large companies; value breaks ties within a category. Skip persists permanently by default, and completed or withdrawn cases are not recycled. Active case and workflow progress survive restarts. A keyed property-ID digest prevents duplicate enrollment, including leading-zero variants. Raw property IDs and owner identities are not retained. Drafts unlock after current-status and requested-channel checks. No automatic sending or filing is performed.
+
+The 1,173,694 archive score-10 records are an aggregate market count, not an authorized customer queue. The public Claim Assistant remains a single agency example; the private queue starts empty and is populated by actual authorized cases. Queue milestones are separate from the California case register and are not state-verified outcomes. No real customer records are seeded by tests or deployment.
