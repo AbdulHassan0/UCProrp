@@ -1,0 +1,75 @@
+{
+  "version": "ca-cash-readiness-v1",
+  "state": "CA",
+  "processed_at": "2026-12-04T07:08:03.878064+00:00",
+  "source": "user-supplied California $500+ archive",
+  "snapshot_date": null,
+  "rows_scanned": 3898892,
+  "unique_properties": 3364790,
+  "invalid_rows": 0,
+  "conflicting_properties": 0,
+  "groups": [
+    {
+      "score": 0,
+      "count": 4561,
+      "cash_cents": 0
+    },
+    {
+      "score": 1,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 2,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 3,
+      "count": 168653,
+      "cash_cents": 110417406550
+    },
+    {
+      "score": 4,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 5,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 6,
+      "count": 45016,
+      "cash_cents": 17236909850
+    },
+    {
+      "score": 7,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 8,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 9,
+      "count": 448869,
+      "cash_cents": 160686348363
+    },
+    {
+      "score": 10,
+      "count": 2697691,
+      "cash_cents": 666645126772
+    },
+    {
+      "score": null,
+      "count": 0,
+      "cash_cents": 0
+    }
+  ],
+  "owner_records_exported": 0,
+  "note": "Heuristic cash claim readiness; not outreach response, ownership verification, legal eligibility or predicted probability. Zero cash may include securities."
+}
