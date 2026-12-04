@@ -1,7 +1,9 @@
 """California source adapter: local CSV/ZIP to privacy-preserving market statistics.
 No owner names, addresses, contact details, or property identifiers in outputs.
 """
-import argparse,csv,hashlib,io,json,os,re,sqlite3,tempfile,zipfile
+import argparse,csv,hashlib,io,json,os,re,sqlite3,tempfile,zipfile,time
+from urllib.request import Request,build_opener,HTTPRedirectHandler
+from urllib.error import HTTPError
 from pathlib import Path
 from decimal import Decimal,InvalidOperation
 from contextlib import contextmanager
@@ -9,6 +11,8 @@ from datetime import datetime,timezone
 
 SOURCE="https://www.sco.ca.gov/upd_download_property_records.html"
 CLAIM="https://claimit.ca.gov/app/claim-search"
+ARCHIVE="https://claimit.ca.gov/upd-property-records/04_From_500_To_Beyond.zip"
+MAX_DOWNLOAD=2*1024**3
 INVESTIGATORS="https://sco.ca.gov/upd_faq_investigator_about_q01.html"
 BANDS=(500,1000,5000,10000,25000,50000,100000)
 MAX_UNCOMPRESSED=8*1024**3
@@ -85,13 +89,41 @@ def summarize(path,id_column=None,amount_column=None,minimum_group=10):
                     "bands":bands,"minimum_group":minimum_group,"owner_records_exported":0,
                     "note":"Cash only; duplicate property IDs counted once, conflicting balances excluded. Input provenance must be confirmed by operator."}
         finally:con.close()
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+def download_and_summarize(id_column=None,amount_column=None,opener=None):
+    """Explicit local run, fixed official URL, no retries or redirect bypass."""
+    opener=opener or build_opener(NoRedirect())
+    req=Request(ARCHIVE,headers={"User-Agent":"RecoveryDesk aggregate analysis/1.0"})
+    deadline=time.monotonic()+900
+    with tempfile.TemporaryDirectory(prefix="rd-ca-download-") as tmp:
+        path=Path(tmp)/"state.zip"
+        with opener.open(req,timeout=30) as response,path.open("xb") as out:
+            if response.geturl()!=ARCHIVE or response.status!=200:
+                raise ValueError("Official archive unavailable")
+            length=response.headers.get("Content-Length")
+            if length and int(length)>MAX_DOWNLOAD:raise ValueError("Download exceeds configured limit")
+            size=0
+            while True:
+                if time.monotonic()>deadline:raise ValueError("Download deadline exceeded")
+                chunk=response.read(1024*1024)
+                if not chunk:break
+                size+=len(chunk)
+                if size>MAX_DOWNLOAD:raise ValueError("Download exceeds configured limit")
+                out.write(chunk)
+            if length and size!=int(length):raise ValueError("Incomplete archive")
+        report=summarize(path,id_column,amount_column)
+        report["download_url"]=ARCHIVE
+        return report
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("input",help="Official state CSV or ZIP downloaded locally")
+    p.add_argument("input",nargs="?",help="Official state CSV or ZIP downloaded locally")
+    p.add_argument("--download",action="store_true",help="Fetch the official $500+ ZIP once, process locally and discard temporary archive")
     p.add_argument("--id-column");p.add_argument("--amount-column")
     p.add_argument("--output",required=True)
     a=p.parse_args()
-    report=summarize(a.input,a.id_column,a.amount_column)
+    if bool(a.input)==a.download:p.error('Choose a local input or --download')
+    report=download_and_summarize(a.id_column,a.amount_column) if a.download else summarize(a.input,a.id_column,a.amount_column)
     out=Path(a.output);out.parent.mkdir(parents=True,exist_ok=True)
     fd=os.open(out,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,"w",encoding="utf-8") as f:json.dump(report,f,indent=2)
