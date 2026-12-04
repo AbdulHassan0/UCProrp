@@ -2,7 +2,7 @@ name: Publish RecoveryDesk demo
 on:
   push:
     branches: [main]
-    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, desk.css, '*.py', '.github/workflows/pages.yml']
+    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, desk.css, '*.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,8 @@ jobs:
           python -c "from pathlib import Path; Path('/tmp/recoverydesk-owners.js').write_text(Path('owners.html').read_text().split('<script>',1)[1].split('</script>',1)[0]); Path('/tmp/recoverydesk-owner-demo.js').write_text(Path('owner-demo.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/recoverydesk-owners.js
           node --check /tmp/recoverydesk-owner-demo.js
+          python -c "from pathlib import Path; Path('/tmp/recoverydesk-desk.js').write_text(Path('workdesk.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
+          node --check /tmp/recoverydesk-desk.js
       - name: Install browser test dependency
         run: python -m pip install playwright
       - name: Run desktop and mobile smoke tests
