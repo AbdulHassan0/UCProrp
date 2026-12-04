@@ -33,6 +33,22 @@ class CaliforniaTests(unittest.TestCase):
         z=self.path.with_suffix(".zip")
         with zipfile.ZipFile(z,"w") as f:f.write(self.path,"fixture.csv")
         self.assertEqual(summarize(z)["unique_properties"],10)
+    def test_multipart_official_schema(self):
+        self.write([(str(i),"900","6000","Demo") for i in range(12)],("PROPERTY_ID","CASH_REPORTED","CURRENT_CASH_BALANCE","OWNER_NAME"))
+        z=self.path.with_suffix(".zip")
+        with zipfile.ZipFile(z,"w") as archive:
+            archive.write(self.path,"part1.csv")
+            archive.write(self.path,"part2.csv")
+        r=summarize(z)
+        self.assertEqual(r["unique_properties"],12)
+        self.assertEqual(r["cash_cents"],7200000)
+        self.assertEqual(r["duplicate_rows"],12)
+    def test_partition_header_mismatch(self):
+        z=self.path.with_suffix(".zip")
+        with zipfile.ZipFile(z,"w") as archive:
+            archive.writestr("part1.csv","PROPERTY_ID,CURRENT_CASH_BALANCE\n1,500\n")
+            archive.writestr("part2.csv","PROPERTY_ID,CASH_REPORTED\n2,600\n")
+        with self.assertRaises(ValueError):summarize(z)
     def test_mapping(self):
         self.write([(str(i),"500","Demo") for i in range(10)],("ID","USD","OWNER"))
         with self.assertRaises(ValueError):summarize(self.path)
