@@ -34,13 +34,14 @@ def dispatch(store, data):
         "approve":lambda:store.approve(lead_id,data.get("reviewed")),
         "simulate_sent":lambda:store.simulate_sent(lead_id),
         "reply":lambda:store.reply(lead_id,data.get("interested")),
+        "import_test_reply":lambda:store.import_test_reply(lead_id,base64.b64decode(data.get("message",""),validate=True),data.get("reviewed")),
         "handoff":lambda:store.handoff(lead_id,data.get("ownership"),data.get("free_option"),data.get("authorization")),
         "claim_reported":lambda:store.claim_reported(lead_id,data.get("confirmed")),
         "suppress":lambda:store.suppress(lead_id),
     }
     if action not in handlers: raise ValueError("Unsupported action")
-    handlers[action]()
-    return {"ok":True}
+    result=handlers[action]()
+    return {"ok":True,**(result if isinstance(result,dict) else {})}
 
 def make_server(store,password,port=8765):
     if not isinstance(password,str) or len(password)<16: raise ValueError("Password must be at least 16 characters")
