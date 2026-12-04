@@ -233,7 +233,7 @@ def main():
         store.add(*args_)
     password=os.environ.get("RECOVERYDESK_PASSWORD") or secrets.token_urlsafe(24)
     server=make_server(store,password,args.port)
-    print(f"Local pilot: http://127.0.0.1:{server.server_port}/")
+    print(f"California operations: http://127.0.0.1:{server.server_port}/california")
     print("User: operator")
     if "RECOVERYDESK_PASSWORD" not in os.environ:print("Temporary local password:",password)
     else:print("Password configured via environment (not printed).")
