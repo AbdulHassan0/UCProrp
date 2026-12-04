@@ -148,6 +148,10 @@ with sync_playwright() as p:
         page.go_back()
         page.get_by_role("link",name="Claim assistant",exact=True).click()
         expect(page.locator("h1")).to_have_text("Work through your first claim")
+        expect(page.locator("#listMode")).to_have_value("preferred")
+        expect(page.locator("#noClaims")).to_be_visible()
+        expect(page.locator("#activeClaim")).to_be_hidden()
+        page.locator("#listMode").select_option("examples")
         expect(page.locator(".candidate")).to_contain_text("$6,985.17")
         expect(page.locator(".candidate")).to_contain_text("10/10")
         expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
@@ -185,6 +189,7 @@ with sync_playwright() as p:
         expect(page.locator("#selectedChannel")).to_have_text("Not verified")
         expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
         page.reload()
+        page.locator("#listMode").select_option("examples")
         expect(page.locator("#claimNavStatus")).to_have_text("Claim 2 of 5")
         page.get_by_role("button",name="Previous claim",exact=True).click()
         expect(page.locator("#selectedName")).to_have_text("City of Oakland")
@@ -202,6 +207,39 @@ with sync_playwright() as p:
         for i in range(4):page.get_by_role("button",name="Previous claim",exact=True).click()
         expect(page.locator("#claimNavStatus")).to_have_text("Claim 1 of 5")
         assert not errors,errors
+        import json
+        from datetime import datetime,timezone
+        review_date=datetime.now(timezone.utc).date().isoformat()
+        def matched(id,name,size,cents):
+            return {"id":str(id),"name":name,"city":"Sacramento","state":"CA","cents":cents,"type":"CK01: CASHIER CHECKS","owners":1,"pending":0,"paid":0,"shares":False,"score":10,"size":size,"entity_source":"https://example.org/entity","size_source":None if size=="unknown" else "https://example.org/size","reviewed_on":review_date}
+        claims=[matched(1,"Fixture Large INC","large",100000000),matched(2,"Fixture Small A LLC","small",900000),matched(3,"Fixture Small A LLC","small",800000),matched(4,"Fixture Small B LLC","small",700000),matched(5,"Fixture Unknown LLC","unknown",20000000),matched(6,"Fixture Agency","agency",50000000)]
+        fixture={"version":"procovery-reviewed-business-list-v1","owner_contact_records_exported":0,"snapshot_date":None,"claims":claims}
+        def import_list(data):
+            page.locator("#listFile").set_input_files({"name":"reviewed.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
+        import_list(fixture)
+        expect(page.locator("#listMessage")).to_contain_text("3 operator-reviewed small-business claims")
+        expect(page.locator("#listMode")).to_have_value("preferred")
+        expect(page.locator("#selectedId")).to_have_text("2")
+        expect(page.locator("#selectedFit")).to_contain_text("Small business")
+        expect(page.locator("#sizeEvidenceRow")).to_be_visible()
+        page.get_by_role("button",name="Next claim",exact=True).click()
+        expect(page.locator("#selectedId")).to_have_text("4")
+        page.get_by_role("button",name="Next claim",exact=True).click()
+        expect(page.locator("#selectedId")).to_have_text("3")
+        expect(page.get_by_role("button",name="Next claim",exact=True)).to_be_disabled()
+        page.locator("#listMode").select_option("business")
+        expect(page.locator("#selectedId")).to_have_text("2")
+        for id in ("4","3","5","1"):
+            page.get_by_role("button",name="Next claim",exact=True).click()
+            expect(page.locator("#selectedId")).to_have_text(id)
+        expect(page.get_by_role("button",name="Next claim",exact=True)).to_be_disabled()
+        import_list({**fixture,"claims":[claims[0],claims[0]]})
+        expect(page.locator("#listMessage")).to_contain_text("duplicate property ID")
+        import_list({**fixture,"claims":[{**claims[1],"pending":1}]})
+        expect(page.locator("#listMessage")).to_contain_text("does not pass v2")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" reviewed list overflow"
+        assert not errors,errors
+        print(label+": reviewed list import, small business priority, dedup and round robin passed")
         print(label+": claim card arrows, unique records, cursor persistence and exhaustion passed")
         print(label+": real-record claim assistant sequence passed")
         print(label+": real California dashboard passed; synthetic workflows isolated")
