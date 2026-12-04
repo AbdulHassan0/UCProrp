@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pilot_store import PilotStore
 
@@ -76,6 +77,12 @@ def make_server(store,password,port=8765):
             if self.path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
             elif self.path=="/api/state":
                 self.send_json(200,store.snapshot()|{"due":store.due()})
+            elif re.fullmatch(r"/api/review/DEMO-[0-9]{3,8}\.eml", self.path):
+                try:
+                    msg=store.review_message(self.path.split("/")[-1][:-4])
+                    self.send_bytes(200,msg,"application/octet-stream")
+                except ValueError as e:
+                    self.send_json(400,{"error":str(e)})
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
