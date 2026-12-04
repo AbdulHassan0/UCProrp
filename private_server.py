@@ -13,6 +13,7 @@ import secrets
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pilot_store import PilotStore
+from research_review import ResearchReview
 
 MAX_BODY=64*1024
 
@@ -45,6 +46,8 @@ def make_server(store,password,port=8765):
     if not isinstance(password,str) or len(password)<16: raise ValueError("Password must be at least 16 characters")
     expected=("operator:"+password).encode("utf-8")
     page=Path(__file__).with_name("operator.html").read_bytes()
+    research_page=Path(__file__).with_name("research.html").read_bytes()
+    research=ResearchReview(store)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass  # Never log request contents or credentials.
         def send_bytes(self,status,body,content_type,challenge=False):
@@ -75,6 +78,8 @@ def make_server(store,password,port=8765):
         def do_GET(self):
             if not self.allowed(): return
             if self.path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif self.path=="/research": self.send_bytes(200,research_page,"text/html; charset=utf-8")
+            elif self.path=="/api/research": self.send_json(200,research.snapshot())
             elif self.path=="/api/state":
                 self.send_json(200,store.snapshot()|{"due":store.due()})
             elif re.fullmatch(r"/api/review/DEMO-[0-9]{3,8}\.eml", self.path):
@@ -86,7 +91,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path!="/api/action":
+            if self.path not in ("/api/action","/api/research"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -96,7 +101,16 @@ def make_server(store,password,port=8765):
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
                 data=json.loads(self.rfile.read(n))
-                result=dispatch(store,data)
+                if self.path=="/api/research":
+                    if not isinstance(data,dict):raise ValueError("Expected object")
+                    action=data.get("action")
+                    if action=="import":result=research.ingest(data.get("report"))
+                    elif action=="decide":
+                        research.decide(data.get("id"),data.get("decision"),data.get("reviewed"));result={"ok":True}
+                    elif action=="suppress":
+                        research.suppress(data.get("id"));result={"ok":True}
+                    else:raise ValueError("Unsupported research action")
+                else:result=dispatch(store,data)
                 self.send_json(200,result)
             except (ValueError,TypeError,KeyError) as e:
                 self.send_json(400,{"error":str(e)[:200]})
