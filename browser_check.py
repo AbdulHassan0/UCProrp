@@ -114,7 +114,7 @@ with sync_playwright() as p:
         assert page.locator(".pro-header").evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(255, 255, 255)"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" new brand dashboard overflow"
         page.screenshot(path=OUT/(label+"-procovery-dashboard.png"),full_page=True)
-        page.locator("#legacyDetails summary").click()
+        page.locator("#legacyDetails > summary").click()
         page.locator("#scoreMin").select_option("10")
         expect(page.locator("#scoreSelection")).to_contain_text("2,697,691")
         expect(page.locator("#caReadiness .score-row:visible")).to_have_count(1)
