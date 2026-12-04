@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pilot_store import PilotStore
 from research_review import ResearchReview
 from owner_intake import OwnerIntake
+from work_desk import WorkDesk
 
 MAX_BODY=64*1024
 
@@ -51,6 +52,8 @@ def make_server(store,password,port=8765):
     research_page=Path(__file__).with_name("research.html").read_bytes()
     research=ResearchReview(store)
     owners=OwnerIntake(store)
+    desk=WorkDesk(store)
+    desk_page=Path(__file__).with_name('workdesk.html').read_bytes()
     owners_page=Path(__file__).with_name('owners.html').read_bytes()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass  # Never log request contents or credentials.
@@ -82,6 +85,8 @@ def make_server(store,password,port=8765):
         def do_GET(self):
             if not self.allowed(): return
             if self.path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif self.path=="/desk": self.send_bytes(200,desk_page,"text/html; charset=utf-8")
+            elif self.path=="/api/desk": self.send_json(200,desk.snapshot())
             elif self.path=="/research": self.send_bytes(200,research_page,"text/html; charset=utf-8")
             elif self.path=="/owners": self.send_bytes(200,owners_page,"text/html; charset=utf-8")
             elif self.path=="/api/owners": self.send_json(200,owners.snapshot())
@@ -97,7 +102,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path not in ("/api/action","/api/research","/api/owners"):
+            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -107,7 +112,15 @@ def make_server(store,password,port=8765):
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
                 data=json.loads(self.rfile.read(n))
-                if self.path=="/api/owners":
+                if self.path=="/api/desk":
+                    if not isinstance(data,dict):raise ValueError("Expected object")
+                    action=data.get("action")
+                    if action=="defer":desk.defer(data.get("key"),data.get("until"))
+                    elif action=="resume":desk.resume(data.get("key"))
+                    elif action=="case":desk.record_case(data.get("id"),data.get("stage"),data.get("confirmed"))
+                    else:raise ValueError("Unsupported desk action")
+                    result={"ok":True}
+                elif self.path=="/api/owners":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
                     id=data.get("id")
