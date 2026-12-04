@@ -213,6 +213,19 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(data["reports"],[])
         self.assertFalse(data["live_archive_verified"])
         self.assertEqual(self.req("POST","/api/california",{"action":"download"},origin=self.origin)[0],400)
+    def test_real_contact_intake_locked(self):
+        from owner_intake import CONSENT_VERSION
+        data={"action":"add","owner_type":"individual","display_name":"Fixture","channel":"email","contact":"fixture@example.com","consent":True,"consent_version":CONSENT_VERSION,"source":"owner_requested","synthetic":False}
+        self.assertEqual(self.req("POST","/api/owners",data,origin=self.origin)[0],400)
+        self.assertEqual(json.loads(self.req("GET","/api/owners")[1])["inquiries"],[])
+    def test_invalid_json_numbers(self):
+        status,body,_=self.req("POST","/api/california/score",{"balance_cents":float("nan"),"owners":1,"pending":0,"paid":0,"requested":True},origin=self.origin)
+        self.assertEqual(status,400)
+    def test_private_security_headers(self):
+        status,body,headers=self.req("GET","/api/california")
+        self.assertEqual(status,200)
+        self.assertEqual(headers["Cross-Origin-Resource-Policy"],"same-origin")
+        self.assertIn("camera=()",headers["Permissions-Policy"])
     def test_page_headers(self):
         status,body,headers=self.req("GET","/")
         self.assertEqual(status,200)
