@@ -41,3 +41,30 @@ Add --execute only for a reviewed batch with documented permission, and choose a
 - No sender account, compliance-approved outreach, live delivery, inbound email integration, or claim filing is enabled.
 - No customer claim is submitted by RecoveryDesk; the claimant uses the official state website directly.
 - No fees, charges, real customer acquisition or revenue have been realized.
+
+## v0.5: website candidates and private contact evidence
+
+To discover possible official sites from the Wikidata read-only API, set WIKIDATA_CONTACT to an operator email or HTTPS contact page, then run:
+
+    python website_candidates.py --company "Company legal name" --city Houston --output private_reports/candidates.json
+
+The API is queried serially at six-second intervals. Candidates include source entity links and headquarters match indicators. All candidates remain unapproved; manually verify identity, access permission and terms before adding a website to the approved directory CSV. This source has incomplete coverage, especially for smaller businesses.
+
+On the local operator dashboard, open Research evidence (/research) and import a completed network report produced by directory_batch.py. Imported records are untrusted until explicitly reviewed. Sources, role mailboxes, same-domain identity, timestamp, duplicates and suppression are checked. No contact can create a claim or send outreach from this screen. Research reports over 60 KB must be split into smaller batches.
+
+## Email transport sandbox
+
+mail_sandbox.py can capture an approved synthetic email at 127.0.0.1:1025 (or another explicitly selected local nonprivileged port). Use only a local SMTP capture server with forwarding disabled. Real provider delivery is not supported.
+
+    from pilot_store import PilotStore
+    from mail_sandbox import capture, test_reply
+    s = PilotStore("private_data/pilot.sqlite3")
+    # After approving a synthetic draft, with a local SMTP capture server running:
+    capture(s, "DEMO-001", confirmed=True)
+    # After marking simulated send in the dashboard:
+    from pathlib import Path
+    Path("private_data/test-reply.eml").write_bytes(test_reply("DEMO-001", "interested"))
+
+Import the resulting test reply in the operator dashboard, after marking simulated send and explicitly reviewing the message. Message-ID replay is deduplicated; ambiguous replies require manual review; opt-outs suppress the synthetic company/domain. No remote SMTP or real email addresses are allowed.
+
+Real hosted backend, live source validation, legal clearance, email provider credentials and consent-controlled outreach remain pending. Public Pages remains a synthetic UI, not the operator backend.
