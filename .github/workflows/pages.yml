@@ -2,7 +2,7 @@ name: Publish RecoveryDesk demo
 on:
   push:
     branches: [main]
-    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, california.html, california-claim.html, california-cases.html, claim-assistant.html, recovery-score.html, correspondence.html, california-readiness.json, california-readiness-v2.json, procovery.css, desk.css, '*.py', '.github/workflows/pages.yml']
+    paths: [index.html, operator.html, research.html, owners.html, owner-demo.html, workdesk.html, california.html, california-claim.html, california-cases.html, claim-assistant.html, claim-queue.html, recovery-score.html, correspondence.html, california-readiness.json, california-readiness-v2.json, procovery.css, desk.css, '*.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,6 +46,8 @@ jobs:
           node --check /tmp/recoverydesk-correspondence.js
           python -c "from pathlib import Path; Path('/tmp/recoverydesk-assistant.js').write_text(Path('claim-assistant.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/recoverydesk-assistant.js
+          python -c "from pathlib import Path; Path('/tmp/procovery-queue.js').write_text(Path('claim-queue.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
+          node --check /tmp/procovery-queue.js
           python -c "from pathlib import Path; Path('/tmp/recoverydesk-v2.js').write_text(Path('recovery-score.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/recoverydesk-v2.js
       - name: Install browser test dependency
