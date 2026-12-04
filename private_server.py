@@ -89,7 +89,8 @@ def make_server(store,password,port=8765):
     ca_plans=CaliforniaPlans(store)
     ca_plans_page=Path(__file__).with_name('california-cases.html').read_bytes()
     california_page=Path(__file__).with_name('california.html').read_bytes()
-    score_page=Path(__file__).with_name('recovery-score.html').read_bytes()
+    score_page=Path(__file__).with_name('recovery-score.html').read_bytes().replace(b'href="./"',b'href="/california"').replace(b'href="claim-assistant.html"',b'href="/claim-assistant.html"')
+    assistant_page=Path(__file__).with_name('claim-assistant.html').read_bytes().replace(b'href="./"',b'href="/california"').replace(b'href="recovery-score.html"',b'href="/recovery-score"').replace(b'href="california-claim.html"',b'href="https://claimit.ca.gov/"')
     desk_page=Path(__file__).with_name('workdesk.html').read_bytes()
     owners_page=Path(__file__).with_name('owners.html').read_bytes()
     class Handler(BaseHTTPRequestHandler):
@@ -127,6 +128,7 @@ def make_server(store,password,port=8765):
             if path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
             elif path=="/california/cases": self.send_bytes(200,ca_plans_page,"text/html; charset=utf-8")
             elif path=="/api/california/cases": self.send_json(200,ca_plans.snapshot())
+            elif path=="/claim-assistant.html": self.send_bytes(200,assistant_page,"text/html; charset=utf-8")
             elif path=="/recovery-score": self.send_bytes(200,score_page,"text/html; charset=utf-8")
             elif path=="/california": self.send_bytes(200,california_page,"text/html; charset=utf-8")
             elif path=="/api/california": self.send_json(200,california.snapshot())
