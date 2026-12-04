@@ -1,0 +1,121 @@
+"""Loopback-only operator server for the synthetic pilot.
+Run: python private_server.py --db /path/to/private/pilot.sqlite3
+Set RECOVERYDESK_PASSWORD to choose your local password. No live sends or filings.
+"""
+import argparse
+import base64
+import binascii
+import hmac
+import json
+import os
+from pathlib import Path
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pilot_store import PilotStore
+
+MAX_BODY=64*1024
+
+def dispatch(store, data):
+    if not isinstance(data,dict):
+        raise ValueError("Expected JSON object")
+    action=data.get("action")
+    lead_id=data.get("id")
+    if action=="add":
+        return {"added":store.add(data.get("id",""),data.get("company",""),data.get("city",""),data.get("value_cents"))}
+    if action=="batch_research":
+        return {"results":store.batch_research(data.get("ids"))}
+    if not isinstance(lead_id,str):
+        raise ValueError("Lead ID required")
+    handlers={
+        "research":lambda:store.research(lead_id),
+        "draft":lambda:store.draft(lead_id),
+        "approve":lambda:store.approve(lead_id,data.get("reviewed")),
+        "simulate_sent":lambda:store.simulate_sent(lead_id),
+        "reply":lambda:store.reply(lead_id,data.get("interested")),
+        "handoff":lambda:store.handoff(lead_id,data.get("ownership"),data.get("free_option"),data.get("authorization")),
+        "claim_reported":lambda:store.claim_reported(lead_id,data.get("confirmed")),
+        "suppress":lambda:store.suppress(lead_id),
+    }
+    if action not in handlers: raise ValueError("Unsupported action")
+    handlers[action]()
+    return {"ok":True}
+
+def make_server(store,password,port=8765):
+    if not isinstance(password,str) or len(password)<16: raise ValueError("Password must be at least 16 characters")
+    expected=("operator:"+password).encode("utf-8")
+    page=Path(__file__).with_name("operator.html").read_bytes()
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args): pass  # Never log request contents or credentials.
+        def send_bytes(self,status,body,content_type,challenge=False):
+            self.send_response(status)
+            self.send_header("Content-Type",content_type)
+            self.send_header("Content-Length",str(len(body)))
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+            if challenge: self.send_header("WWW-Authenticate",'Basic realm="RecoveryDesk local pilot", charset="UTF-8"')
+            self.end_headers()
+            self.wfile.write(body)
+        def send_json(self,status,obj,challenge=False):
+            self.send_bytes(status,json.dumps(obj).encode(),"application/json; charset=utf-8",challenge)
+        def allowed(self):
+            host=f"127.0.0.1:{self.server.server_port}"
+            if self.headers.get("Host")!=host:
+                self.send_json(403,{"error":"Loopback Host required"});return False
+            header=self.headers.get("Authorization","")
+            try:
+                auth=base64.b64decode(header[6:],validate=True) if header.startswith("Basic ") else b""
+            except (ValueError,binascii.Error): auth=b""
+            if not hmac.compare_digest(auth,expected):
+                self.send_json(401,{"error":"Authentication required"},True);return False
+            return True
+        def do_GET(self):
+            if not self.allowed(): return
+            if self.path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif self.path=="/api/state":
+                self.send_json(200,store.snapshot()|{"due":store.due()})
+            else: self.send_json(404,{"error":"Unknown route"})
+        def do_POST(self):
+            if not self.allowed(): return
+            if self.path!="/api/action":
+                self.send_json(404,{"error":"Unknown route"});return
+            if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
+                self.send_json(403,{"error":"Same-origin request required"});return
+            if self.headers.get("Content-Type","").split(";")[0]!="application/json":
+                self.send_json(415,{"error":"JSON required"});return
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
+                data=json.loads(self.rfile.read(n))
+                result=dispatch(store,data)
+                self.send_json(200,result)
+            except (ValueError,TypeError,KeyError) as e:
+                self.send_json(400,{"error":str(e)[:200]})
+            except Exception:
+                self.send_json(500,{"error":"Operation failed; no details exposed"})
+    return ThreadingHTTPServer(("127.0.0.1",port),Handler)
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--db",default="private_data/pilot.sqlite3")
+    parser.add_argument("--port",type=int,default=8765)
+    args=parser.parse_args()
+    path=Path(args.db).expanduser()
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    if os.name=="posix": os.umask(0o077)
+    store=PilotStore(path)
+    for args_ in [("DEMO-001","Demo Alpha Manufacturing LLC","Houston",2750000),("DEMO-002","Demo Cedar Logistics LLC","Dallas",1250000),("DEMO-003","Demo Bayou Supply Inc.","Beaumont",880000),("DEMO-004","Demo Summit Services LLC","Austin",500000)]:
+        store.add(*args_)
+    password=os.environ.get("RECOVERYDESK_PASSWORD") or secrets.token_urlsafe(24)
+    server=make_server(store,password,args.port)
+    print(f"Local pilot: http://127.0.0.1:{server.server_port}/")
+    print("User: operator")
+    print("Password:",password)
+    print("Synthetic records only; never expose this server to the internet.")
+    try: server.serve_forever()
+    except KeyboardInterrupt: pass
+    finally: server.server_close()
+
+if __name__=="__main__": main()
