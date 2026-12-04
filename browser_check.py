@@ -14,7 +14,7 @@ with sync_playwright() as p:
         page=browser.new_page(viewport={"width":width,"height":height},reduced_motion="reduce")
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
-        page.goto((ROOT/"index.html").as_uri())
+        page.goto((ROOT/"demo-fixtures.html").as_uri())
         expect(page.locator("#rows tr")).to_have_count(6)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" dashboard overflow"
         assert page.locator(".sidebar").evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(21, 55, 46)"
@@ -102,7 +102,20 @@ with sync_playwright() as p:
         page.get_by_role("button",name="Withdraw simulated consent").click()
         expect(page.locator("#detail")).to_contain_text("Consent withdrawn")
         assert not errors,errors
-        print(label+": dashboard and owner journey passed")
+        page.goto((ROOT/"index.html").as_uri())
+        expect(page.locator("h1")).to_have_text("California operations")
+        expect(page.locator(".metrics")).to_contain_text("3,364,790")
+        expect(page.locator(".metrics")).to_contain_text("$9.55B")
+        expect(page.locator("#rows")).to_have_count(0)
+        expect(page.get_by_text("Demo Alpha Manufacturing LLC")).to_have_count(0)
+        expect(page.locator("a[href='owner-demo.html']")).to_have_count(0)
+        page.locator("#scoreMin").select_option("10")
+        expect(page.locator("#scoreSelection")).to_contain_text("2,697,691")
+        expect(page.locator("#caReadiness .score-row:visible")).to_have_count(1)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),label+" real dashboard overflow"
+        page.screenshot(path=OUT/(label+"-real-dashboard.png"),full_page=True)
+        assert not errors,errors
+        print(label+": real California dashboard passed; synthetic workflows isolated")
         page.close()
     browser.close()
 
