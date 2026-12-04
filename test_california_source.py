@@ -1,6 +1,7 @@
 import csv,json,tempfile,unittest,zipfile
 from pathlib import Path
-from california_source import summarize,cents
+from california_source import summarize,cents,download_and_summarize,ARCHIVE
+import io
 class CaliforniaTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
@@ -43,6 +44,30 @@ class CaliforniaTests(unittest.TestCase):
     def test_duplicate_headers(self):
         self.write([],("PROPERTY_ID","PROPERTY_ID","AMOUNT"))
         with self.assertRaises(ValueError):summarize(self.path)
+    def test_official_download(self):
+        self.write([(str(i),"500","Demo") for i in range(10)])
+        data=io.BytesIO()
+        with zipfile.ZipFile(data,"w") as z:z.write(self.path,"fixture.csv")
+        payload=data.getvalue()
+        class Response(io.BytesIO):
+            status=200
+            headers={"Content-Length":str(len(payload))}
+            def geturl(self):return ARCHIVE
+        class Opener:
+            def open(self,request,timeout):
+                assert request.full_url==ARCHIVE
+                return Response(payload)
+        r=download_and_summarize(opener=Opener())
+        self.assertEqual(r["unique_properties"],10)
+        self.assertEqual(r["download_url"],ARCHIVE)
+    def test_redirect_rejected(self):
+        class Response(io.BytesIO):
+            status=200
+            headers={}
+            def geturl(self):return "https://other.example/file.zip"
+        class Opener:
+            def open(self,*args,**kwargs):return Response(b"")
+        with self.assertRaises(ValueError):download_and_summarize(opener=Opener())
     def test_group_floor(self):
         self.write([])
         with self.assertRaises(ValueError):summarize(self.path,minimum_group=1)
