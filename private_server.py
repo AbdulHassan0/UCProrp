@@ -122,8 +122,7 @@ def make_server(store,password,port=8765):
                 if self.path=="/api/california":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
-                    if action=="sample":result=california.sample()
-                    elif action=="import":result=california.ingest(data.get("report"),confirmed=data.get("confirmed"))
+                    if action=="import":result=california.ingest(data.get("report"),confirmed=data.get("confirmed"))
                     else:raise ValueError("Unsupported California action")
                 elif self.path=="/api/desk":
                     if not isinstance(data,dict):raise ValueError("Expected object")
