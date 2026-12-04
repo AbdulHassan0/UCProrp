@@ -33,6 +33,10 @@ CREATE TABLE IF NOT EXISTS drafts(
  email TEXT NOT NULL UNIQUE, subject TEXT NOT NULL, body TEXT NOT NULL,
  approved_at TEXT, sent_demo_at TEXT, followup_at TEXT
 );
+CREATE TABLE IF NOT EXISTS reply_receipts(
+ message_id TEXT PRIMARY KEY, lead_id TEXT NOT NULL REFERENCES leads(id),
+ digest TEXT NOT NULL, classification TEXT NOT NULL, received_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS suppression(
  kind TEXT NOT NULL, value TEXT NOT NULL, created TEXT NOT NULL,
  PRIMARY KEY(kind,value)
@@ -181,6 +185,35 @@ class PilotStore:
             self._require(c,id,"sent_demo")
             c.execute("UPDATE drafts SET followup_at=NULL WHERE lead_id=?", (id,))
             self._advance(c,id,"interested_demo" if interested else "declined_demo")
+
+    def import_test_reply(self,id,raw,reviewed):
+        from mail_sandbox import parse_test_reply
+        if reviewed is not True:raise ValueError("Explicit synthetic reply review required")
+        parsed=parse_test_reply(raw,id)
+        with self.tx() as c:
+            old=c.execute("SELECT * FROM reply_receipts WHERE message_id=?",(parsed["message_id"],)).fetchone()
+            if old:
+                if old["digest"]!=parsed["digest"] or old["lead_id"]!=id:
+                    raise ValueError("Conflicting duplicate message")
+                return {"duplicate":True}
+            lead=self._require(c,id,"sent_demo")
+            classification=parsed["classification"]
+            c.execute("INSERT INTO reply_receipts VALUES(?,?,?,?,?)",(parsed["message_id"],id,parsed["digest"],classification,utcnow()))
+            c.execute("UPDATE drafts SET followup_at=NULL WHERE lead_id=?",(id,))
+            if classification=="opt-out":
+                contact=c.execute("SELECT email FROM contacts WHERE lead_id=?",(id,)).fetchone()
+                host=contact["email"].split("@")[1]
+                for kind,value in (("company",lead["company_key"]),("domain",host)):
+                    c.execute("INSERT OR IGNORE INTO suppression VALUES(?,?,?)",(kind,value,utcnow()))
+                targets=c.execute("SELECT DISTINCT l.id FROM leads l LEFT JOIN contacts co ON co.lead_id=l.id WHERE l.company_key=? OR substr(co.email,instr(co.email,'@')+1)=?",(lead["company_key"],host)).fetchall()
+                for target in targets:
+                    c.execute("UPDATE leads SET suppressed=1,updated=? WHERE id=?",(utcnow(),target["id"]))
+                    c.execute("UPDATE drafts SET followup_at=NULL WHERE lead_id=?",(target["id"],))
+                    self._audit(c,target["id"],"synthetic_opt_out")
+            else:
+                self._advance(c,id,"interested_demo" if classification=="interested" else "declined_demo")
+            self._audit(c,id,"test_reply_imported",{"classification":classification})
+            return {"duplicate":False,"classification":classification}
 
     def handoff(self,id,ownership,free_option,authorization):
         if not all(x is True for x in (ownership,free_option,authorization)):
