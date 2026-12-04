@@ -18,6 +18,7 @@ from research_review import ResearchReview
 from owner_intake import OwnerIntake
 from work_desk import WorkDesk
 from california_reports import CaliforniaReports
+from california_plans import CaliforniaPlans
 from california_readiness import readiness, VERSION as READINESS_VERSION
 
 MAX_BODY=64*1024
@@ -57,6 +58,8 @@ def make_server(store,password,port=8765):
     owners=OwnerIntake(store)
     desk=WorkDesk(store)
     california=CaliforniaReports(store)
+    ca_plans=CaliforniaPlans(store)
+    ca_plans_page=Path(__file__).with_name('california-cases.html').read_bytes()
     california_page=Path(__file__).with_name('california.html').read_bytes()
     desk_page=Path(__file__).with_name('workdesk.html').read_bytes()
     owners_page=Path(__file__).with_name('owners.html').read_bytes()
@@ -91,6 +94,8 @@ def make_server(store,password,port=8765):
             if not self.allowed(): return
             path=urlsplit(self.path).path
             if path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif path=="/california/cases": self.send_bytes(200,ca_plans_page,"text/html; charset=utf-8")
+            elif path=="/api/california/cases": self.send_json(200,ca_plans.snapshot())
             elif path=="/california": self.send_bytes(200,california_page,"text/html; charset=utf-8")
             elif path=="/api/california": self.send_json(200,california.snapshot())
             elif path=="/desk": self.send_bytes(200,desk_page,"text/html; charset=utf-8")
@@ -110,7 +115,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score"):
+            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score","/api/california/cases"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -120,7 +125,16 @@ def make_server(store,password,port=8765):
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
                 data=json.loads(self.rfile.read(n))
-                if self.path=="/api/california/score":
+                if self.path=="/api/california/cases":
+                    if not isinstance(data,dict):raise ValueError("Expected object")
+                    action=data.get("action")
+                    if action=="add":
+                        if set(data)!={"action","role","status","requested","free_option"}:raise ValueError("Unexpected fields")
+                        result=ca_plans.add(data["role"],data["status"],data["requested"],data["free_option"])
+                    else:
+                        if set(data)-{"action","id","confirmed","status"}:raise ValueError("Unexpected fields")
+                        result=ca_plans.advance(data.get("id"),action,data.get("confirmed"),data.get("status"))
+                elif self.path=="/api/california/score":
                     fields={"balance_cents","owners","pending","paid","requested"}
                     if not isinstance(data,dict) or set(data)!=fields or data.get("requested") is not True:
                         raise ValueError("Only customer-requested assessment with four numerical fields is accepted")
