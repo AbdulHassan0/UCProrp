@@ -149,6 +149,22 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(snapshot["live_sending"])
         self.assertEqual(self.req("GET","/api/review/DEMO-009.eml",auth=False)[0],401)
         self.assertIn(b"simulation-only",self.req("GET","/api/review/DEMO-009.eml")[1])
+    def test_owner_api(self):
+        from owner_intake import CONSENT_VERSION
+        self.assertEqual(self.req("GET","/api/owners",auth=False)[0],401)
+        self.assertEqual(self.req("GET","/owners")[0],200)
+        data={"action":"add","owner_type":"individual","display_name":"Demo Owner","channel":"email","contact":"owner@demo.example","consent":True,"consent_version":CONSENT_VERSION,"source":"owner_requested","synthetic":True}
+        self.assertEqual(self.req("POST","/api/owners",data,origin="https://other.example")[0],403)
+        status,body,_=self.req("POST","/api/owners",data,origin=self.origin)
+        self.assertEqual(status,200,body)
+        id=json.loads(body)["id"]
+        for action,extra in [("review",{"request_confirmed":True,"role_confirmed":True}),("handoff",{"free_option":True,"claimant_files":True}),("withdraw",{})]:
+            status,body,_=self.req("POST","/api/owners",{"action":action,"id":id,**extra},origin=self.origin)
+            self.assertEqual(status,200,body)
+        record=json.loads(self.req("GET","/api/owners")[1])["inquiries"][0]
+        self.assertEqual(record["state"],"withdrawn")
+        self.assertIsNone(record["contact"])
+        self.assertEqual(json.loads(self.req("GET","/api/state")[1])["leads"],[])
     def test_page_headers(self):
         status,body,headers=self.req("GET","/")
         self.assertEqual(status,200)
