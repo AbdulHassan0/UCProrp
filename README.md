@@ -6,7 +6,7 @@ Texas unclaimed property recovery pilot. Listing acquisition is paused.
 
 https://abdulhassan0.github.io/UCProrp/
 
-Synthetic listings, contact fixtures, approvals and claimant handoff simulation. No real data or live sending. GitHub Pages serves only index.html.
+Synthetic listings, contact fixtures, approvals and claimant handoff simulation. No real data or live sending. GitHub Pages serves only the public synthetic dashboard, owner demo and shared styling.
 
 ## Private persistent operator
 
@@ -76,3 +76,11 @@ The private operator now includes /owners, an authenticated local workspace for 
 The intake records request/role review, free state option disclosure, claimant-controlled handoff, closure and withdrawal. Withdrawal removes contact/name from active records and retains a keyed suppression digest to block re-entry. Database, backups and SQLite remnants require protected local storage and a retention policy; removal from records is not forensic deletion. Do not use real inquiries until privacy and legal review is complete. The public owner-demo.html page uses fixed fictional samples and no storage or data collection.
 
 Real listing acquisition, Render and email account integration remain paused.
+
+## v0.8: unified local work desk
+
+Run `python private_server.py` and open http://127.0.0.1:8765/desk using the local operator login. The desk gathers stage-specific business fixture tasks, opt-in synthetic owner inquiry tasks, pending evidence reviews and due follow-ups. It excludes suppressed and ineligible business leads, blocks duplicate drafts, and excludes real owner inquiries from the aggregate queue. No contact addresses are included in queue responses. Defer active tasks for 1–30 days or resume them immediately; estate authority holds cannot be deferred. Deferrals are stage-specific and persist in SQLite.
+
+The owner case tracker accepts explicitly confirmed simulated claimant reports only after a non-estate synthetic inquiry has reached claimant-controlled handoff. Filing, pending status, resolution and closure are distinct milestones. Withdrawal removes the inquiry from active work and prevents later case updates. Milestones are not proof of claim, payment or recovery. No real filing occurs.
+
+The public demo is still synthetic. Public display-size preferences may be retained in browser storage; lead records are not. The private application remains local-only, with no real email delivery or production claim handling. Review legal, privacy, secure deployment, retention and permission requirements before using actual records.
