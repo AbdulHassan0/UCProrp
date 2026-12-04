@@ -184,9 +184,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.req("GET","/api/california",auth=False)[0],401)
         self.assertEqual(self.req("GET","/california")[0],200)
         self.assertEqual(self.req("POST","/api/california",{"action":"sample"},origin="https://other.example")[0],403)
-        self.assertEqual(self.req("POST","/api/california",{"action":"sample"},origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST","/api/california",{"action":"sample"},origin=self.origin)[0],400)
         data=json.loads(self.req("GET","/api/california")[1])
-        self.assertEqual(data["reports"][0]["provenance"],"fixture")
+        self.assertEqual(data["reports"],[])
         self.assertFalse(data["live_archive_verified"])
         self.assertEqual(self.req("POST","/api/california",{"action":"download"},origin=self.origin)[0],400)
     def test_page_headers(self):
