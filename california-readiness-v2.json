@@ -1,0 +1,71 @@
+{
+  "version": "ca-cash-readiness-v2",
+  "source": "user-supplied California $500+ archive",
+  "snapshot_date": null,
+  "processed_at": "2026-12-04T09:48:36.171795+00:00",
+  "rows_scanned": 3898892,
+  "unique_ids": 3364790,
+  "conflicting_ids": 21,
+  "invalid_ids": 0,
+  "scored_ids": 3364769,
+  "scored_cash_cents": 954977423303,
+  "groups": [
+    {
+      "score": 0,
+      "count": 4561,
+      "cash_cents": 0
+    },
+    {
+      "score": 1,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 2,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 3,
+      "count": 168652,
+      "cash_cents": 110417018009
+    },
+    {
+      "score": 4,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 5,
+      "count": 0,
+      "cash_cents": 0
+    },
+    {
+      "score": 6,
+      "count": 45014,
+      "cash_cents": 17236275502
+    },
+    {
+      "score": 7,
+      "count": 71588,
+      "cash_cents": 37803618841
+    },
+    {
+      "score": 8,
+      "count": 541556,
+      "cash_cents": 188388742096
+    },
+    {
+      "score": 9,
+      "count": 1359704,
+      "cash_cents": 291407252234
+    },
+    {
+      "score": 10,
+      "count": 1173694,
+      "cash_cents": 309724516621
+    }
+  ],
+  "owner_records_exported": 0,
+  "note": "Cash claim readiness heuristic, not a likelihood of recovery or conversion. Company size is not in the archive; pilot fit is separate and requires verified size and a claimant request."
+}
