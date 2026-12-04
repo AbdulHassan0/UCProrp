@@ -2,7 +2,7 @@ name: Publish RecoveryDesk demo
 on:
   push:
     branches: [main]
-    paths: [index.html, operator.html, '*.py', '.github/workflows/pages.yml']
+    paths: [index.html, operator.html, research.html, '*.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,8 @@ jobs:
           node --check /tmp/recoverydesk.js
           python -c "from pathlib import Path; Path('/tmp/recoverydesk-operator.js').write_text(Path('operator.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
           node --check /tmp/recoverydesk-operator.js
+          python -c "from pathlib import Path; Path('/tmp/recoverydesk-research.js').write_text(Path('research.html').read_text().split('<script>',1)[1].split('</script>',1)[0])"
+          node --check /tmp/recoverydesk-research.js
       - uses: actions/configure-pages@v5
         with:
           enablement: true
