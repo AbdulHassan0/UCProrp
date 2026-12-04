@@ -6,6 +6,8 @@ import json
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from email.message import EmailMessage
+from email import policy
 import re
 from pilot_engine import org, domain, ROLES, CLAIM_URL
 
@@ -207,6 +209,21 @@ class PilotStore:
                 c.execute("UPDATE leads SET suppressed=1,updated=? WHERE id=?", (utcnow(),t["id"]))
                 c.execute("UPDATE drafts SET followup_at=NULL WHERE lead_id=?", (t["id"],))
                 self._audit(c,t["id"],"suppressed")
+
+    def review_message(self,id):
+        """Generate a non-deliverable RFC822 review copy. Never connects to a provider."""
+        with self.tx() as c:
+            lead=self._row(c,id)
+            draft=c.execute("SELECT * FROM drafts WHERE lead_id=?", (id,)).fetchone()
+            if not draft or not draft["approved_at"] or self._blocked(c,lead,draft["email"]):
+                raise ValueError("Approved, unsuppressed draft required")
+            message=EmailMessage(policy=policy.SMTP)
+            message["From"]="RecoveryDesk Demo <sender@recoverydesk.example>"
+            message["To"]="Review only <review@recoverydesk.example>"
+            message["Subject"]="[NON-DELIVERABLE TEST] "+draft["subject"]
+            message["X-RecoveryDesk-Mode"]="simulation-only"
+            message.set_content("TEST ARTIFACT ONLY. DO NOT SEND.\nFictional intended recipient: "+draft["email"]+"\n\n"+draft["body"])
+            return message.as_bytes()
 
     def snapshot(self):
         with self.tx() as c:
