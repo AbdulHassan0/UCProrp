@@ -165,6 +165,21 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(record["state"],"withdrawn")
         self.assertIsNone(record["contact"])
         self.assertEqual(json.loads(self.req("GET","/api/state")[1])["leads"],[])
+    def test_desk_api(self):
+        from datetime import timedelta
+        from work_desk import day
+        self.store.add("DEMO-010","Demo Desk LLC","Houston",900000)
+        self.assertEqual(self.req("GET","/api/desk",auth=False)[0],401)
+        self.assertEqual(self.req("GET","/desk")[0],200)
+        self.assertEqual(self.req("GET","/?select=DEMO-010")[0],200)
+        self.assertEqual(self.req("GET","/owners?select=sample")[0],200)
+        task=json.loads(self.req("GET","/api/desk")[1])["tasks"][0]
+        data={"action":"defer","key":task["key"],"until":(day()+timedelta(days=1)).isoformat()}
+        self.assertEqual(self.req("POST","/api/desk",data,origin="https://other.example")[0],403)
+        self.assertEqual(self.req("POST","/api/desk",data,origin=self.origin)[0],200)
+        self.assertEqual(json.loads(self.req("GET","/api/desk")[1])["counts"]["deferred"],1)
+        self.assertEqual(self.req("POST","/api/desk",{"action":"resume","key":task["key"]},origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST","/api/desk",{"action":"send"},origin=self.origin)[0],400)
     def test_page_headers(self):
         status,body,headers=self.req("GET","/")
         self.assertEqual(status,200)
