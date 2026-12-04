@@ -213,6 +213,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(data["reports"],[])
         self.assertFalse(data["live_archive_verified"])
         self.assertEqual(self.req("POST","/api/california",{"action":"download"},origin=self.origin)[0],400)
+    def test_correspondence_api(self):
+        from research_review import ResearchReview
+        from datetime import datetime,timezone
+        route="/api/correspondence"
+        self.assertEqual(self.req("GET",route,auth=False)[0],401)
+        self.assertEqual(self.req("GET","/correspondence")[0],200)
+        self.assertEqual(json.loads(self.req("GET",route)[1])["rows"],[])
+        review=ResearchReview(self.store)
+        review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Org","city":"Sacramento","website":"https://fixture-org.com/","identity_evidence":"Offline API test","contacts":[{"type":"published_role","email":"finance@fixture-org.com","source":"https://fixture-org.com/contact"}]}]})
+        eid=review.snapshot()["evidence"][0]["evidence_id"]
+        review.decide(eid,"accepted",True)
+        data={"action":"review","id":eid,"legal_entity":True,"official_site":True,"published_role":True,"independent_source":True,"confirmed":True}
+        self.assertEqual(self.req("POST",route,data,origin="https://other.example")[0],403)
+        self.assertEqual(self.req("POST",route,{**data,"contact":"Fixture"},origin=self.origin)[0],400)
+        self.assertEqual(self.req("POST",route,data,origin=self.origin)[0],200)
+        start={"action":"start","id":eid,"requested":True,"channel_confirmed":True,"free_option":True}
+        self.assertEqual(self.req("POST",route,{**start,"requested":False},origin=self.origin)[0],400)
+        self.assertEqual(self.req("POST",route,start,origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST",route,{"action":"prepare","id":eid,"confirmed":True},origin=self.origin)[0],200)
+        code,body,_=self.req("POST",route,{"action":"draft","id":eid,"confirmed":True},origin=self.origin)
+        self.assertEqual(code,200,body);self.assertFalse(json.loads(body)["sent"])
+        self.assertEqual(self.req("POST",route,{"action":"send","id":eid,"confirmed":True},origin=self.origin)[0],400)
+        self.assertEqual(self.req("POST",route,{"action":"withdraw","id":eid,"confirmed":True},origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST",route,{"action":"draft","id":eid,"confirmed":True},origin=self.origin)[0],400)
     def test_real_contact_intake_locked(self):
         from owner_intake import CONSENT_VERSION
         data={"action":"add","owner_type":"individual","display_name":"Fixture","channel":"email","contact":"fixture@example.com","consent":True,"consent_version":CONSENT_VERSION,"source":"owner_requested","synthetic":False}
