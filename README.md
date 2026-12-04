@@ -1,4 +1,6 @@
-# RecoveryDesk
+# Procovery
+
+**Pro Recovery.** Owner-first recovery guidance, verified evidence, and transparent claim preparation. Previously named RecoveryDesk; repository and technical identifiers remain unchanged.
 
 Texas unclaimed property recovery pilot. Listing acquisition is paused.
 
@@ -39,7 +41,7 @@ Add --execute only for a reviewed batch with documented permission, and choose a
 - Independent validation of live research using authorized test sites is pending.
 - A private authenticated HTTPS production backend and secure data policy are not deployed.
 - No sender account, compliance-approved outreach, live delivery, inbound email integration, or claim filing is enabled.
-- No customer claim is submitted by RecoveryDesk; the claimant uses the official state website directly.
+- No customer claim is submitted by Procovery; the claimant uses the official state website directly.
 - No fees, charges, real customer acquisition or revenue have been realized.
 
 ## v0.5: website candidates and private contact evidence
