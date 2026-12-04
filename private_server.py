@@ -17,6 +17,7 @@ from pilot_store import PilotStore
 from research_review import ResearchReview
 from owner_intake import OwnerIntake
 from work_desk import WorkDesk
+from california_reports import CaliforniaReports
 
 MAX_BODY=64*1024
 
@@ -54,6 +55,8 @@ def make_server(store,password,port=8765):
     research=ResearchReview(store)
     owners=OwnerIntake(store)
     desk=WorkDesk(store)
+    california=CaliforniaReports(store)
+    california_page=Path(__file__).with_name('california.html').read_bytes()
     desk_page=Path(__file__).with_name('workdesk.html').read_bytes()
     owners_page=Path(__file__).with_name('owners.html').read_bytes()
     class Handler(BaseHTTPRequestHandler):
@@ -87,6 +90,8 @@ def make_server(store,password,port=8765):
             if not self.allowed(): return
             path=urlsplit(self.path).path
             if path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif path=="/california": self.send_bytes(200,california_page,"text/html; charset=utf-8")
+            elif path=="/api/california": self.send_json(200,california.snapshot())
             elif path=="/desk": self.send_bytes(200,desk_page,"text/html; charset=utf-8")
             elif path=="/api/desk": self.send_json(200,desk.snapshot())
             elif path=="/research": self.send_bytes(200,research_page,"text/html; charset=utf-8")
@@ -104,7 +109,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk"):
+            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -114,7 +119,13 @@ def make_server(store,password,port=8765):
                 n=int(self.headers.get("Content-Length","0"))
                 if not 0<n<=MAX_BODY: raise ValueError("Invalid request size")
                 data=json.loads(self.rfile.read(n))
-                if self.path=="/api/desk":
+                if self.path=="/api/california":
+                    if not isinstance(data,dict):raise ValueError("Expected object")
+                    action=data.get("action")
+                    if action=="sample":result=california.sample()
+                    elif action=="import":result=california.ingest(data.get("report"),confirmed=data.get("confirmed"))
+                    else:raise ValueError("Unsupported California action")
+                elif self.path=="/api/desk":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
                     if action=="defer":desk.defer(data.get("key"),data.get("until"))
