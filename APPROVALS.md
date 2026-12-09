@@ -19,3 +19,6 @@ Awaiting authorization for a secure private reviewer/environment to classify can
 
 ## Phase 2 owner decisions — unselected placeholders
 A-01 DEFER / not approved for action. A-02 PENDING; no recorded spot-check. No visibility changes. Queue a private review of approximately 20 redacted residual candidate references, then record the result without raw values. If actual unexpected personal data is confirmed, separate approval required for scoped history rewrite, force-push/fork/cache remediation and credential rotation if relevant. No actual leak is confirmed by a heuristic. Real-archive work remains locked until green CI and recorded owner review. Baseline auto-classification limited to anchor and exact public institutional names/GitHub noreply forms; no broad wildcard for arbitrary organizations. New or unclassified candidates stay blocking.
+
+## Phase 2 A0 — independent owner-type benchmark
+PENDING: green hygiene CI and owner A-02 recorded before real archive access. Then 200 independently labeled rows in a private environment, agent-labeled, with 20-row human spot-check; no real personal data in repo/logs/prompts. No inferred sizes. Cross-tab and per-segment cap remain unverified.
