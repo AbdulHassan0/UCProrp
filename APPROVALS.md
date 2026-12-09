@@ -40,3 +40,6 @@ No B2B prospect email provider cleared. Consider legally reviewed business posta
 
 ## Phase 3 SOS request — PENDING
 Review and approve the unsent SOS-BULK-REQUEST.md information-only draft, recipient routing, sender identity and counsel review. No contact authorized; no bulk order, account, payment or receipt of data. Written permission and minimal entity-only dataset plus separate approval required before real processing. No implication that a government response constitutes legal advice.
+
+## Phase 3 real-data release checklist — PENDING
+Approve secure private runtime, lawful/sanctioned source access and minimized schema, independent owner-type size criterion, private real-feature adapter review and separate aggregate-only publication review after A-02 + green hygiene. No automatic archive run and no operational activation. Read REAL-DATA-READINESS.md; all actual benchmarks remain null.
