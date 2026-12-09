@@ -96,7 +96,23 @@ class WorkDesk:
                     WHERE i.synthetic=1 AND i.state='handoff' ORDER BY i.id""")]
             for case in cases:
                 case["allowed_next"]=sorted(CASE_NEXT[case["case_stage"]])
-            return {"mode":"local_simulation","live_sending":False,"real_claims":0,
+            approvals = [task for task in active if task["action"] in ("review","estate_review")]
+            activity = dict(c.execute(
+                "SELECT event,count(*) FROM audit WHERE substr(at,1,10)=? GROUP BY event",(today,)
+            ).fetchall())
+            pipeline = dict(c.execute(
+                "SELECT stage,count(*) FROM leads WHERE synthetic=1 AND suppressed=0 GROUP BY stage"
+            ).fetchall())
+            test_fees = None
+            if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='test_case_fees'").fetchone():
+                test_fees = c.execute("SELECT coalesce(sum(earned_cents),0) FROM test_case_fees WHERE earned_at=?",
+                                      (today,)).fetchone()[0]
+            briefing = {"date_utc":today, "activity":activity, "pipeline":pipeline,
+                        "earned_cents":test_fees, "approvals_needed":len(approvals),
+                        "estate_holds":sum(task["action"]=="estate_review" for task in tasks),
+                        "overdue_followups":sum(task["action"]=="followup" and task["due"][:10]<today
+                                                for task in tasks)}
+            return {"approvals":approvals,"briefing":briefing,"mode":"local_simulation","live_sending":False,"real_claims":0,
                     "counts":{"active":len(active),"deferred":len(tasks)-len(active),
                               "business":sum(t["kind"]=="business" for t in active),
                               "owner":sum(t["kind"]=="owner" for t in active),

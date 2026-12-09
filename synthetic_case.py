@@ -54,4 +54,9 @@ def run_test_case(database, record):
             queue.action(case, "confirm_step", True, step)
     payment = {"label":"TEST", "status":"paid", "received_cents":listing["balance_cents"]}
     record_once("invoice", {"label":"TEST", "payment":payment, "fee_cents":payment["received_cents"]*500//10000})
+    with queue.store.tx() as connection:
+        connection.execute("""CREATE TABLE IF NOT EXISTS test_case_fees(
+            id TEXT PRIMARY KEY, earned_cents INTEGER NOT NULL, earned_at TEXT NOT NULL)""")
+        connection.execute("INSERT OR IGNORE INTO test_case_fees VALUES(?,?,date('now'))",
+                           (case, payment["received_cents"]*500//10000))
     return queue.snapshot()["counts"]
