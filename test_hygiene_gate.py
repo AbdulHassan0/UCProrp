@@ -37,5 +37,5 @@ class GateTests(unittest.TestCase):
         from california_reports import CaliforniaReports
         from research_review import ResearchReview
         from contact_discovery import fetch
-        for fn in (lambda:OwnerIntake.add(None,None,None,None,None,None,None),lambda:CaliforniaReports.ingest(None,{}),lambda:ResearchReview.ingest(None,{}),lambda:fetch("https://example.org/")):
+        for fn in (lambda:OwnerIntake.add(None,None,None,None,None,None,None,None),lambda:CaliforniaReports.ingest(None,{}),lambda:ResearchReview.ingest(None,{}),lambda:fetch("https://example.org/")):
             with self.assertRaisesRegex(ValueError,"Real-data gate CLOSED"):fn()

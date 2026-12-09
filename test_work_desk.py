@@ -89,7 +89,10 @@ class DeskTests(unittest.TestCase):
         self.assertEqual(self.desk.snapshot()["tasks"],[])
         with self.assertRaises(ValueError):self.desk.record_case(i,"reported_pending",True)
     def test_no_actual_owner_exposure(self):
-        i=self.owner(contact="fixture@not-a-real-owner.com",synthetic=False)
+        from unittest.mock import patch
+        # Emulate a legacy record with the existing offline fixture; never open the real gate.
+        with patch('hygiene_gate.require_operational_data'):
+            i=self.owner(contact="fixture@not-a-real-owner.com",synthetic=False)
         self.assertEqual(self.desk.snapshot()["tasks"],[])
     def test_restart(self):
         i=self.owner();self.owners.review(i,True,True);self.owners.handoff(i,True,True)
