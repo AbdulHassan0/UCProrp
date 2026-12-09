@@ -1,7 +1,7 @@
 name: Redacted repository hygiene
 on:
   push:
-    branches: [main, procovery-autonomous]
+    branches: [main, procovery-autonomous, procovery-phase2]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -26,10 +26,18 @@ jobs:
             git check-ignore --no-index -q "$sample"
           done
           echo 'TEST ignore coverage passed (6 paths)'
-      - name: Scan reachable history without values or paths
+      - name: Classify anchored baseline and report redacted residuals
         id: pii
         continue-on-error: true
-        run: python3 scripts/repo_hygiene.py history
+        run: python3 scripts/repo_hygiene.py history --baseline-out "$RUNNER_TEMP/procovery-safe-baseline.json"
+      - name: Preserve public-only classification baseline
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safe-hygiene-baseline
+          path: ${{ runner.temp }}/procovery-safe-baseline.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Gitleaks history scan (no raw output or artifacts)
         id: secrets
         continue-on-error: true
@@ -46,9 +54,15 @@ jobs:
             42) echo 'Gitleaks: one or more candidates; private review required'; exit 1;;
             *) echo 'Gitleaks: scan incomplete'; exit 2;;
           esac
+      - name: TEST native pre-commit hook
+        id: hook
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/test_hygiene_hook.sh
       - name: Fail closed
         if: always()
         env:
           PII_RESULT: ${{ steps.pii.outcome }}
           SECRET_RESULT: ${{ steps.secrets.outcome }}
-        run: test "$PII_RESULT" = success && test "$SECRET_RESULT" = success
+          HOOK_RESULT: ${{ steps.hook.outcome }}
+        run: test "$PII_RESULT" = success && test "$SECRET_RESULT" = success && test "$HOOK_RESULT" = success

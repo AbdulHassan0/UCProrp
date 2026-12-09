@@ -16,3 +16,6 @@ Awaiting authorization for a secure private reviewer/environment to classify can
 - Legal: attorney review of agreement, outreach template, fee flow and unresolved questions.
 - Benchmark: independently spot-check 20 rows in private labeled set; no row-level data in GitHub.
 - Hosting/email: approve selected spend and any account or DNS changes before action.
+
+## Phase 2 owner decisions — unselected placeholders
+A-01 DEFER / not approved for action. A-02 PENDING; no recorded spot-check. No visibility changes. Queue a private review of approximately 20 redacted residual candidate references, then record the result without raw values. If actual unexpected personal data is confirmed, separate approval required for scoped history rewrite, force-push/fork/cache remediation and credential rotation if relevant. No actual leak is confirmed by a heuristic. Real-archive work remains locked until green CI and recorded owner review. Baseline auto-classification limited to anchor and exact public institutional names/GitHub noreply forms; no broad wildcard for arbitrary organizations. New or unclassified candidates stay blocking.
