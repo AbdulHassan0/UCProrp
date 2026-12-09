@@ -19,72 +19,148 @@ def git(*args):
     return subprocess.run(["git", *args], stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL, check=True).stdout
 
-def content_counts(raw, counts):
-    counts["email_candidates"] += sum(not RESERVED.search(m.group()) for m in EMAIL.finditer(raw))
-    counts["ssn_tin_candidates"] += len(ID.findall(raw)) + len(ID_CONTEXT.findall(raw))
-    counts["unlabeled_structured_name_candidates"] += sum(not TEST.search(m.group(1)) for m in NAME.finditer(raw))
+
+import hashlib
+import json
+from pathlib import Path
+
+# Fixed public domain-separation salt: only explicitly public/synthetic values
+# are hashed into the baseline. Never hash residual private identifiers for export.
+SALT = b"procovery-phase2-public-classification-v1"
+ANCHOR = "a93ff2ce09c6d75839e8fd82d70378ffa59b4dcd"
+INSTITUTIONS = {b"sco", b"california state controller's office",
+    b"state controller's office", b"california secretary of state",
+    b"state of california", b"city of oakland", b"nvidia", b"nvidia corporation",
+    b"github", b"github actions"}
+BOT = re.compile(rb"(?i)(?:\d+\+)?[a-z0-9-]+\[bot\]@users\.noreply\.github\.com$|(?:\d+\+)?[a-z0-9-]+@users\.noreply\.github\.com$")
+# Do not infer synthetic status from a neighboring paragraph or file name.
+MARKED = re.compile(rb"(?i)(?:^TEST(?:[\s_-]|$)|^synthetic(?:[\s_-]|$)|^fictional(?:[\s_-]|$)|^fixture(?:[\s_-]|$))")
+SAFE_PATHS = frozenset()
+def safe_path(p):
+    if p in SAFE_PATHS or p in (b"[commit-message]", b"[staged]"):
+        return p.decode("utf-8", "replace")
+    return "[other-path-" + hashlib.sha256(SALT+b"\0"+p).hexdigest()[:12] + "]"
+
+def candidates(raw):
+    for m in EMAIL.finditer(raw):
+        v=m.group().lower()
+        if RESERVED.search(v) or re.search(rb"@(?:[\w.-]+\.example|[\w.-]+\.example\.(?:com|org|net))$",v):
+            yield "email",v,"reserved_documentation_domain"
+            continue
+        yield "email", v, "github_noreply" if BOT.fullmatch(v) else None
+    for m in NAME.finditer(raw):
+        v=m.group(1).strip()
+        if MARKED.search(v) or v.lower() in (b"example",b"placeholder",b"redacted",b"unknown"):
+            continue
+        yield "name",v.lower(),"public_institution" if v.lower() in INSTITUTIONS else None
+    for m in ID.finditer(raw):
+        yield "ssn_tin",m.group(),None
+    for m in ID_CONTEXT.finditer(raw):
+        yield "ssn_tin",m.group(),None
     if b"\x00" in raw:
-        counts["binary_blobs_needing_review"] += 1
+        yield "binary",b"",None
 
-def path_counts(paths, counts):
-    counts["private_path_candidates"] += sum(bool(PRIVATE.search(p)) and not ENV_TEMPLATE.search(p) for p in set(paths) if p)
+def entry(kind,value,path,commit,rule):
+    return {"type":kind,"hash":hashlib.sha256(SALT+b"\0"+kind.encode()+b"\0"+value).hexdigest(),
+            "path":safe_path(path),"commit":commit,"rule":rule}
 
-def history(counts):
-    objects = git("rev-list", "--objects", "--all", "--no-object-names").splitlines()
-    paths = git("log", "--all", "--full-history", "--root", "--format=", "--name-only", "-z").split(b"\x00")
-    path_counts([p.strip(b"\n") for p in paths], counts)
-    counts["reachable_commits"] = int(git("rev-list", "--all", "--count"))
-    for oid in set(objects):
-        sha = oid.decode("ascii")
-        if git("cat-file", "-t", sha).strip() != b"blob":
-            continue
-        counts["blobs_scanned"] += 1
-        content_counts(git("cat-file", "blob", sha), counts)
-    content_counts(git("log", "--all", "--format=%B"), counts)
-    # Git attribution is distinct from claimant data. Do not print identities.
-    meta = set(git("log", "--all", "--format=%an%x00%ae%x00%cn%x00%ce").splitlines())
-    counts["distinct_git_attribution_tuples"] = len(meta)
+def historical_versions(ref):
+    # First reachable commit for each distinct (path, blob), deterministic ordering.
+    seen=set()
+    for commit in git("rev-list","--reverse","--topo-order",*ref).decode().splitlines():
+        for item in git("ls-tree","-r","-z",commit).split(b"\0"):
+            if not item: continue
+            meta,path=item.split(b"\t",1)
+            mode,kind,oid=meta.split()
+            if kind!=b"blob" or (path,oid) in seen:continue
+            seen.add((path,oid))
+            yield commit,path,oid.decode()
+        yield commit,b"[commit-message]",None
 
-def staged(counts):
-    paths = git("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split(b"\x00")
-    path_counts(paths, counts)
-    for path in paths:
-        if not path:
-            continue
-        counts["blobs_scanned"] += 1
-        content_counts(git("show", ":" + path.decode("utf-8", "surrogateescape")), counts)
+def raw_version(commit,path,oid):
+    return git("cat-file","blob",oid) if oid else git("show","-s","--format=%B",commit)
+
+def baseline():
+    decisions=[]
+    for commit,path,oid in historical_versions([ANCHOR]):
+        for kind,value,rule in candidates(raw_version(commit,path,oid)):
+            if rule:
+                decisions.append(entry(kind,value,path,commit,rule))
+    return sorted({json.dumps(x,sort_keys=True) for x in decisions})
+
+def audit_history(out):
+    global SAFE_PATHS
+    SAFE_PATHS=frozenset(p for p in git("ls-tree","-r","--name-only","-z",ANCHOR).split(b"\0") if p)
+    approved=set(baseline())
+    counts=collections.Counter()
+    residual=collections.Counter()
+    # Use per-version provenance; a new path/version is new evidence.
+    anchor_keys=set()
+    for commit,path,oid in historical_versions([ANCHOR]):
+        anchor_keys.add((path,oid or commit))
+    versions={}
+    for commit,path,oid in historical_versions(["--all"]):
+        key=(path,oid or commit)
+        versions[key]=(commit,path,oid)
+    # Prefer the stable first anchor occurrence rather than branch traversal order.
+    for commit,path,oid in historical_versions([ANCHOR]):
+        versions[(path,oid or commit)]=(commit,path,oid)
+    for key,(commit,path,oid) in versions.items():
+        if oid:counts["file_versions"]+=1
+        if PRIVATE.search(path) and not ENV_TEMPLATE.search(path):
+            residual[(safe_path(path),"private_path")]+=1
+        for kind,value,rule in candidates(raw_version(commit,path,oid)):
+            counts[kind+"_candidates"]+=1
+            if rule=="reserved_documentation_domain" or (rule and key in anchor_keys and json.dumps(entry(kind,value,path,commit,rule),sort_keys=True) in approved):
+                counts["baseline_classified"]+=1
+            else:
+                residual[(safe_path(path),kind)]+=1
+    print("reachable_commits="+git("rev-list","--all","--count").decode().strip())
+    for key in ("file_versions","email_candidates","name_candidates","ssn_tin_candidates","binary_candidates","baseline_classified"):
+        print(f"{key}={counts[key]}")
+    for (path,kind),n in sorted(residual.items()):
+        print(json.dumps({"file":path,"type":kind,"unclassified":n},sort_keys=True))
+    print("unclassified_total="+str(sum(residual.values())))
+    if out:
+        p=Path(out)
+        p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_text(json.dumps({"anchor":ANCHOR,"salt_id":"public-classification-v1",
+            "decisions":[json.loads(x) for x in sorted(approved)]},indent=2)+"\n")
+    return int(bool(residual))
+
+def staged():
+    residual=0
+    for p in git("diff","--cached","--name-only","--diff-filter=ACMR","-z").split(b"\0"):
+        if not p:continue
+        if PRIVATE.search(p) and not ENV_TEMPLATE.search(p):residual+=1
+        for kind,value,rule in candidates(git("show",":"+p.decode("utf-8","surrogateescape"))):
+            # Public explicitly enumerated identities are recognized locally.
+            if not rule:residual+=1
+    print(f"staged_unclassified={residual}")
+    return int(bool(residual))
 
 def self_test():
-    counts = collections.Counter()
-    content_counts(b'owner_name: "TEST EXAMPLE"\nowner_name: "UNLABELED SYNTHETIC-FREE FIXTURE"'.replace(b"SYNTHETIC-FREE ", b""), counts)
-    content_counts(b"TEST@" + b"example.com\nTEST@" + b"nonreserved.invalid\nTEST@" + b"domain.edu", counts)
-    content_counts(b"123" + b"-45-" + b"6789", counts)
-    path_counts([b"private_data/TEST.sqlite", b".env.example", b"private_ledger.py"], counts)
-    assert counts["unlabeled_structured_name_candidates"] == 1
-    assert counts["email_candidates"] == 1
-    assert counts["ssn_tin_candidates"] == 1
-    assert counts["private_path_candidates"] == 1
-    print("TEST scanner self-check passed (4 assertions)")
+    assert list(candidates(b"TEST@"+b"example.com"))[0][2]=="reserved_documentation_domain"
+    assert list(candidates(b"TEST@"+b"fixture.example"))[0][2]=="reserved_documentation_domain"
+    assert list(candidates(b"TEST@"+b"users.noreply.github.com"))[0][2]=="github_noreply"
+    assert list(candidates(b'owner_'+b'name: "SCO"'))[0][2]=="public_institution"
+    assert not list(candidates(b'owner_'+b'name: "TEST OWNER"'))
+    assert list(candidates(b'owner_'+b'name: "UNCLASSIFIED"'))[0][2] is None
+    assert list(candidates(b"123"+b"-45-"+b"6789"))[0][0]=="ssn_tin"
+    assert entry("name",b"sco",b"[staged]","TEST","public_institution")["hash"] != "sco"
+    print("TEST classifier self-check passed (8 assertions)")
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["history", "staged", "self-test"])
-    args = parser.parse_args()
-    if args.mode == "self-test":
-        self_test()
-        return 0
-    counts = collections.Counter()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("mode",choices=["history","staged","self-test"])
+    parser.add_argument("--baseline-out")
+    args=parser.parse_args()
     try:
-        (history if args.mode == "history" else staged)(counts)
+        if args.mode=="self-test":self_test();return 0
+        return audit_history(args.baseline_out) if args.mode=="history" else staged()
     except Exception:
         print("Hygiene scan incomplete; inspect privately.")
         return 2
-    keys = ["email_candidates", "ssn_tin_candidates",
-            "unlabeled_structured_name_candidates", "private_path_candidates",
-            "binary_blobs_needing_review"]
-    for key in ["reachable_commits", "blobs_scanned", "distinct_git_attribution_tuples", *keys]:
-        print(f"{key}={counts[key]}")
-    return 1 if any(counts[k] for k in keys) else 0
 
-if __name__ == "__main__":
+if __name__=="__main__":
     sys.exit(main())

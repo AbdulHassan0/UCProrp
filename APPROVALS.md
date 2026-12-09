@@ -16,3 +16,21 @@ Awaiting authorization for a secure private reviewer/environment to classify can
 - Legal: attorney review of agreement, outreach template, fee flow and unresolved questions.
 - Benchmark: independently spot-check 20 rows in private labeled set; no row-level data in GitHub.
 - Hosting/email: approve selected spend and any account or DNS changes before action.
+
+## Phase 2 owner decisions — unselected placeholders
+A-01 DEFER / not approved for action. A-02 PENDING; no recorded spot-check. No visibility changes. Queue a private review of approximately 20 redacted residual candidate references, then record the result without raw values. If actual unexpected personal data is confirmed, separate approval required for scoped history rewrite, force-push/fork/cache remediation and credential rotation if relevant. No actual leak is confirmed by a heuristic. Real-archive work remains locked until green CI and recorded owner review. Baseline auto-classification limited to anchor and exact public institutional names/GitHub noreply forms; no broad wildcard for arbitrary organizations. New or unclassified candidates stay blocking.
+
+## Phase 2 A0 — independent owner-type benchmark
+PENDING: green hygiene CI and owner A-02 recorded before real archive access. Then 200 independently labeled rows in a private environment, agent-labeled, with 20-row human spot-check; no real personal data in repo/logs/prompts. No inferred sizes. Cross-tab and per-segment cap remain unverified.
+
+## Phase 2 B — sanctioned entity source and benchmark
+PENDING: attorney/source review of SOS bizfile prohibited uses and filing-data terms; determine sanctioned bulk-order scope, cost and permissions before any order or signup. No interactive automated access. Real benchmark only after hygiene gate and A-02; 100 independent business labels and 20-row private spot-check. Sender identity, postal address and working opt-out require separate production approval. No delivery enabled.
+
+## Phase 2 item 5 — optional hosting/spend
+PENDING: remain local until owner approves. Proposed DigitalOcean US 4 GiB + weekly backups $28.80/month base, plus unverified offsite backup/tax/overage; no spending until budget cap and DPA approved. Email separately pending consent-based use, provider terms, approved domain/identity/opt-out and $15/month Postmark candidate. Resend expressly forbids unsolicited cold outreach; Postmark requires permission-based lists. Do not sign up, buy a domain, publish DNS, or send. Source URLs in COSTS.md.
+
+## Phase 2 stop / remaining approvals — 2026-12-09
+- A-02 remains PENDING. Latest audit: 238 reachable commits, 314 path/blob versions; 118 email and 135 name candidates, 89 classified, 164 residual, zero SSN/TIN or Gitleaks findings. CI https://github.com/AbdulHassan0/UCProrp/actions/runs/48281612826. Owner privately review approximately 20 redacted references; remaining unresolved candidates must be resolved before gate closure. No real identities confirmed. If confirmed, obtain explicit approval for history rewrite, credential rotation if needed, and coordinated fork/cache remediation. No such action executed.
+- C deployment STOP: private-stack smoke remained failing after JS packaging correction in https://github.com/AbdulHassan0/UCProrp/actions/runs/48280887804. Repeated failing smoke runs; do not deploy or certify full installation; require isolated diagnostic review before retrying this item. Browser/unit and scale results are separately green. Latest stack job at reporting: completed/failure. No new deployment authorized.
+- Item 6: actual host cutover, encrypted offsite storage, escrow, key rotation and disaster recovery exercise remain pending separate owner approval. TEST restore alone is not production certification.
+- Item 7: observed match rate and owner-group value distribution remain null; no archive access until hygiene green and A-02 recorded. Replace assumptions only with private independently reviewed aggregate measurements.

@@ -15,6 +15,9 @@ jobs:
       - run: python -m unittest discover -v
       - run: python -m pip install playwright
       - run: python dashboard_browser.py
+      - run: python phase2_browser.py
+      - name: Aggregate TEST EV simulation
+        run: python test_ev_simulation.py
   private-restore:
     runs-on: ubuntu-latest
     services:
@@ -41,3 +44,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash deployment/stack_smoke.sh
+  test-lead-scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCTION_ACTIVATION: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python phase2_scale_test.py
