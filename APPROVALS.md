@@ -49,3 +49,6 @@ Supersedes Phase 2 private-stack diagnostic STOP: TEST stack is now green after 
 
 ## Phase 4 owner decisions — 2026-12-09
 A-01 NOT APPROVED (visibility); A-02 NOT APPROVED (historical candidate review not recorded); A-03 NOT APPROVED (aggregate-only local real archive analysis); A-04 NOT APPROVED (blank; no scope assumed); A-05 NOT APPROVED (blank; no scope assumed). All prior approvals remain pending; no spending, real contact, signup, real archive processing, setting secrets, visibility change or merging authorized. A-03 also requires the previously documented historical hygiene closure and sanctioned source/minimized private runtime; no export or real-data results. A blank is not permission. Do not substitute TEST for real metrics.
+
+## Phase 4 attorney review additions — PENDING
+Review ATTORNEY-PACKET.md, approve counsel engagement and spend separately, obtain written legal review of postal business solicitation and inbound consented individual acquisition (including $5 planning assumption, absorbed by company, no claimant surcharge). No attorney contacted, no mail, ads, referral payments or consented lead acquisition authorized.
