@@ -13,7 +13,9 @@ permissions:
   contents: read
 jobs:
   prospective:
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main'
+    # Current stack head is PR #6; older stacked draft PRs skip redundant jobs.
+    # Push scans remain enabled independently, including on docs-only changes.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main' || github.head_ref == 'procovery-ci-triage'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
