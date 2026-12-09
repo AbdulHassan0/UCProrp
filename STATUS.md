@@ -1,18 +1,34 @@
 # STATUS — 2026-12-09
 
 PRODUCTION_ACTIVATION remains false; no operational activation is authorized.
+Branch: procovery-autonomous (based on synthetic-build commit 59f22d7cb3bfb85847cf3ef583b31ad4cba4bf0c, not merged into main).
+Draft PR: https://github.com/AbdulHassan0/UCProrp/pull/2
 
-## Item 1: history scan and repo hygiene
+## Item 1: history scan and repository hygiene — implemented; verification blocked
 
-Base: synthetic-build commit 59f22d7cb3bfb85847cf3ef583b31ad4cba4bf0c. Latest completed synthetic pilot CI: https://github.com/AbdulHassan0/UCProrp/actions/runs/48269796131 (success; historical baseline only).
-Main deployment: https://github.com/AbdulHassan0/UCProrp/actions/runs/47320971827 (success; not evidence for this change).
+Implementation commit: 1b69094fd77ef5771ba68e00bb68e9629a1f1d26
+Completed redacted hygiene CI: https://github.com/AbdulHassan0/UCProrp/actions/runs/48273955468 (overall failure, fail-closed gate).
+Completed existing TEST pilot CI at implementation commit: https://github.com/AbdulHassan0/UCProrp/actions/runs/48273955357 (success).
+Earlier main demo run: https://github.com/AbdulHassan0/UCProrp/actions/runs/47320971827 (success; historical baseline only).
 
-Preflight: GitHub API counted 212 commits on main, 213 on gate-0, 225 on synthetic-build, with overlapping histories. The three branch histories are not additive. Current .gitignore covered private_data, private_reports, SQLite/DB, EML and .env; explicit ledger/labeled-set paths were missing. Added targeted ignores, a fail-closed staged hook, candidate-only history scanner and Gitleaks CI. The hook is opt-in locally (git config core.hooksPath .githooks); it requires Python and Gitleaks installed.
+Redacted audit results read from the completed job:
+- Reachable commits: 226; unique file blobs scanned: 269; distinct Git attribution tuples: 1 (identity not published).
+- Non-reserved email candidate occurrences: 110.
+- Unlabeled structured name candidate occurrences: 131.
+- SSN/TIN pattern candidates: 0.
+- Private path candidates: 0.
+- Binary blobs needing review: 0.
+- Scanner TEST self-check: passed (4 assertions).
+- Ignore coverage: passed (6 synthetic paths).
+- Gitleaks: no candidates detected.
+- Overall gate: failed because the PII heuristic returned candidates.
 
-Redacted scan: PENDING CI. Direct clone was unavailable (DNS failure); no completed full-history scan or clean-history claim. Initial structured inspection of six present-day demo/report files found no formatted SSN patterns or email literals; this is a limited preflight, not proof of absence. An older demo seed contains six company literals without a TEST marker; authenticity is not determined. No values reproduced.
+The 241 candidate occurrences are not unique people, confirmed real PII, or evidence of an actual breach. Repeated historical versions, placeholders, public institutional addresses, and synthetic literals may account for matches. Authenticity is not determined. No raw matched values, paths or identities are printed or exported by the hygiene scan. A private classification is required before advancing. Do not bypass the gate, add broad allowlists, copy values into prompts or GitHub, or rewrite history without approval. A previous demo seed has six unlabeled company literals; authenticity is unverified.
 
-Scanner scope: unique reachable blobs, historical paths and commit-message content, plus separate aggregate Git attribution metadata. Heuristics cannot establish whether a name is real, catch all unstructured names, or inspect compressed/encrypted content reliably. Binary and candidate findings require private review; unreachable/deleted refs and remote caches/forks are outside scope. No raw matches, paths, artifacts or identities are published. CI status must be read before moving to item 2; any unexpected real-person data or credential candidate triggers stop/private review.
+Changes: explicit ledger/labeled-set/private-data ignores; candidate-only scanner; Gitleaks CI; fail-closed pre-commit hook. Local hook installation is opt-in (git config core.hooksPath .githooks); end-to-end native hook execution was not tested. Direct clone DNS unavailable; the CI scan supplies reachable-history evidence. Scanner cannot establish identity authenticity, reliably detect unstructured names or inspect compressed/encrypted content. Unreachable objects, deleted refs, remote caches/forks and platform-level metadata are not certified clean. Zero pattern counts are not proof of absence. The Gitleaks image is version-tagged, not digest-pinned.
 
-## Queue
-1. Hygiene: implemented; scan and hook verification pending.
-2–7. Not started in this autonomous pass.
+## Work queue
+1. Implemented; hygiene acceptance BLOCKED pending candidate classification.
+2–7. Not started in this autonomous pass; ordered work stopped at item 1. Existing synthetic-build functionality is preserved, not newly certified against these items.
+
+No spend, signup, outreach, operational claims, agreements, contact, merge, visibility change or secret setting performed. The final record-only commit uses [skip ci] because it contains aggregate documentation only; the referenced CI evidence applies to the implementation commit above.
