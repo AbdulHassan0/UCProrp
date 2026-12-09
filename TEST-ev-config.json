@@ -124,5 +124,34 @@
       "large_business": "postal_business",
       "individual": "consented_email"
     }
+  },
+  "portfolio_assumptions": {
+    "source": "ASSUMPTION — 2026-12-09; illustrative only, not quotes or approved spend",
+    "individual_acquisition_cents_per_screened_consented_group": 500,
+    "monthly_overhead_cents": {
+      "attorney": 10000,
+      "hosting": 2880,
+      "registration": 1000
+    },
+    "segments": {
+      "small_business": {
+        "monthly_screened_groups": 60,
+        "value_cents": 500000,
+        "match": "0.30",
+        "channel": "postal_business"
+      },
+      "individual": {
+        "monthly_screened_groups": 30,
+        "value_cents": 500000,
+        "match": "0.30",
+        "channel": "consented_email"
+      },
+      "large_business": {
+        "monthly_screened_groups": 10,
+        "value_cents": 1000000,
+        "match": "0.30",
+        "channel": "postal_business"
+      }
+    }
   }
 }
