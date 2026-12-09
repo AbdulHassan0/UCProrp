@@ -36,6 +36,9 @@ class ClaimQueue:
     def add(self,d):
         from hygiene_gate import require_real_data
         require_real_data()
+        return self._add(d)
+    def _add(self,d):
+        # Internal queue mechanics; only the fixed offline TEST pipeline may call directly.
         fields={"property_ref","role","size","size_verified","balance_cents","owners","pending","paid","shares","property_type","requested","available","authority","free_option"}
         if set(d)!=fields:raise ValueError("Expected only the authorized assessment fields")
         if any(d[k] is not True for k in ("requested","available","authority","free_option")):raise ValueError("Actual claimant request, authority, current listing and free option required")

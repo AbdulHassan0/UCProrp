@@ -45,3 +45,17 @@ class NewHygieneTests(unittest.TestCase):
         rc,log=self.scan(self.commit(self.fake))
         self.assertEqual(rc,1);self.assertNotIn(self.fake,log)
         with self.assertRaises(ValueError):h.audit_new("bad",self.base)
+
+    def test_current_tree_does_not_ignore_historical_candidate(self):
+        with patch.object(h,"ANCHOR",self.base),contextlib.redirect_stdout(io.StringIO()) as out:
+            rc=h.audit_tree(self.base)
+        self.assertEqual(rc,1)
+        self.assertIn("current_tree_name_candidates=1",out.getvalue())
+        self.assertNotIn(self.fake,out.getvalue())
+    def test_current_tree_clean_after_candidate_removed(self):
+        (self.root/"fixture.txt").write_text("TEST clean")
+        head=self.commit()
+        with patch.object(h,"ANCHOR",self.base),contextlib.redirect_stdout(io.StringIO()) as out:
+            rc=h.audit_tree(head)
+        self.assertEqual(rc,0)
+        self.assertIn("current_tree_unclassified_total=0",out.getvalue())

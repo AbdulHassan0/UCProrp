@@ -1,5 +1,5 @@
 """TEST-only browser checks and screenshots; local static server, no real network."""
-import json,threading,functools
+import json,threading,functools,subprocess,sys
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from playwright.sync_api import sync_playwright,expect
@@ -12,6 +12,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 origin="http://127.0.0.1:"+str(server.server_port)
 sample=json.loads((ROOT/"TEST-claim-matches.json").read_text())
 try:
+    subprocess.run([sys.executable,'-m','playwright','install','chromium'],check=True,stdout=subprocess.DEVNULL)
     with sync_playwright() as p:
         browser=p.chromium.launch(headless=True)
         for label,w,h in [("desktop",1440,1000),("mobile",390,844)]:
