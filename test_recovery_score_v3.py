@@ -33,13 +33,42 @@ class V3Tests(unittest.TestCase):
         self.assertIsNone(self.rank(replace(p,entity_status="dissolved"))[0]["rank"])
         self.assertIsNone(self.rank(replace(p,value_basis="published_floor",current_cash_cents=50000))[0]["v2_max"])
         with self.assertRaises(ValueError):self.rank(replace(p,value_basis="published_floor",current_cash_cents=49999))
-    def test_tiers_and_rank(self):
+
+    def test_raw_ev_spread_and_rank(self):
         rows=rank_properties(fixtures(),self.c,AS_OF);e=[x for x in rows if x["rank"]]
-        counts=Counter(x["tier"] for x in e)
-        self.assertLessEqual(max(counts.values())-min(counts.values()),1)
         self.assertGreaterEqual(len(e),1000)
+        raw=raw_ev_report(rows);q=raw["quantiles_raw_cents"]
+        self.assertGreater(Decimal(q["0.9"]),Decimal(q["0.1"]))
+        self.assertGreater(raw["unique_raw_ev"],len(e)//2)
+        self.assertEqual(raw["negative"]+raw["zero"]+raw["positive"],len(e))
+        self.assertGreater(raw["negative"],0)
+        self.assertGreaterEqual(raw["rounded_tied_groups"],raw["raw_tied_groups"])
         self.assertEqual([x["ev_cents"] for x in e],sorted((x["ev_cents"] for x in e),reverse=True))
-        a=aggregate_report(rows);self.assertLess(a["top1000_overlap"],1000)
+        self.assertLess(aggregate_report(rows)["top1000_overlap"],1000)
+    def test_exact_ties_and_permutation(self):
+        p=fixture(1);q=replace(p,property_id="TEST-Q",owner_group_id="TEST-A",owner_variant_key="TEST-VQ")
+        a=self.rank(p,q);b=self.rank(q,p)
+        self.assertEqual(a,b)
+        self.assertEqual(a[0]["owner_group_id"],"TEST-A")
+        self.assertEqual(a[0]["raw_ev_cents"],a[1]["raw_ev_cents"])
+        self.assertEqual(raw_ev_report(a)["raw_tied_groups"],2)
+        self.assertTrue(all("EV_TIE_ORDINAL_SPLIT" in x["reason_codes"] for x in a))
+    def test_stability_perturbation_and_identity(self):
+        rows=fixtures(200);base=rank_properties(rows,self.c,AS_OF)
+        ident=rank_stability(base,base,20);self.assertEqual(ident["spearman_ordinal_common"],1)
+        self.assertEqual(ident["top_overlap"],20);self.assertEqual(ident["ev_sign_flips"],0)
+        for factor in ("0.8","1.2"):
+            c=copy.deepcopy(self.c);c["segments"]["small_business"]["approved"]=str(Decimal(".70")*Decimal(factor))
+            changed=rank_properties(rows,c,AS_OF);m=rank_stability(base,changed,20)
+            self.assertEqual(m["eligible_entrants"]+m["eligible_exits"],0)
+            self.assertTrue(0<=m["top_overlap"]<=20)
+            self.assertTrue(-1<=m["spearman_ordinal_common"]<=1)
+            b={x["owner_group_id"]:x for x in base}
+            for x in changed:
+                old=b[x["owner_group_id"]]
+                if x["segment"]!="small_business":self.assertEqual(x["raw_ev_cents"],old["raw_ev_cents"])
+                elif factor=="0.8":self.assertLessEqual(Decimal(x["raw_ev_cents"]),Decimal(old["raw_ev_cents"]))
+                else:self.assertGreaterEqual(Decimal(x["raw_ev_cents"]),Decimal(old["raw_ev_cents"]))
     def test_outcomes(self):
         with sqlite3.connect(":memory:") as db:
             s=OutcomeStore(db);g="TEST-G"
@@ -52,3 +81,5 @@ class V3Tests(unittest.TestCase):
     def test_synthetic_report(self):
         r=report();self.assertEqual(r["label"],"TEST");self.assertEqual(len(r["sensitivity"]),18)
         self.assertGreater(r["synthetic_outcome_counts"].get("contact",0),0)
+        self.assertTrue(all(k.endswith(("_0.8","_1.2")) for k in r["sensitivity"]))
+        self.assertTrue(all("spearman_ordinal_common" in x for x in r["sensitivity"].values()))

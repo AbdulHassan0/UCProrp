@@ -162,7 +162,7 @@ def score_group(group_id,rows,c,as_of,conflict=False,duplicates=0):
     return {"schema_version":VERSION,"mode":"TEST","owner_group_id":group_id,"segment":segment,"property_count":len(rows),"duplicate_count":duplicates,
             "properties":records,"v2_max":max(vs,default=None),"value_lower_bound_cents":value,
             "fee_rate":c["fee_rate"],"contact_probability":str(contact),"response_probability":str(response),"approval_probability":str(approved),
-            "expected_fee_cents":cent(gross),"expected_cost_cents":cent(cost),"ev_cents":cent(ev),"break_even_approval_probability":str(be) if be is not None else None,
+            "expected_fee_cents":cent(gross),"expected_cost_cents":cent(cost),"ev_cents":cent(ev),"raw_ev_cents":str(ev),"break_even_approval_probability":str(be) if be is not None else None,
             "eligible_for_ranking":not blocked and contact>0,"tier":None,"rank":None,"reason_codes":sorted(all_codes),
             "top_factors":factors[:4],"reason":f"{segment}: {len(eligible)} eligible cash properties; fee EV {cent(gross)} cents less expected cost {cent(cost)} cents",
             "assumption_source":c["source"]}
@@ -229,3 +229,34 @@ def aggregate_report(ranked):
             "top1000_mean_absolute_rank_shift":round(sum(abs(r["rank"]-basepos[r["owner_group_id"]]) for r in top)/len(top),2) if top else None,
             "top100_sanity":{"count":len(eligible[:100]),"all_positive_ev":all(r["ev_cents"]>=0 for r in eligible[:100]),
               "reason_codes":dict(Counter(code for r in eligible[:100] for code in r["reason_codes"]))}}
+
+def raw_ev_report(ranked):
+    eligible=[r for r in ranked if r["rank"] is not None]
+    vals=sorted(dec(r["raw_ev_cents"]) for r in eligible)
+    exact=Counter(vals);rounded=Counter(r["ev_cents"] for r in eligible)
+    def quantile(q):
+        if not vals:return None
+        i=Decimal(len(vals)-1)*Decimal(str(q));lo=int(i);hi=min(lo+1,len(vals)-1)
+        return str(vals[lo]+(vals[hi]-vals[lo])*(i-lo))
+    return {"eligible_count":len(vals),"blocked_count":len(ranked)-len(vals),
+        "quantiles_raw_cents":{str(q):quantile(q) for q in (0,.01,.05,.1,.25,.5,.75,.9,.95,.99,1)},
+        "unique_raw_ev":len(exact),"raw_tied_groups":sum(v for v in exact.values() if v>1),
+        "unique_rounded_ev":len(rounded),"rounded_tied_groups":sum(v for v in rounded.values() if v>1),
+        "negative":sum(v<0 for v in vals),"zero":sum(v==0 for v in vals),"positive":sum(v>0 for v in vals),
+        "ranking_basis":"rounded cents, v2 max, opaque ID; raw EV retained independently"}
+
+def rank_stability(base,changed,k=100):
+    b={r["owner_group_id"]:r for r in base if r["rank"] is not None}
+    c={r["owner_group_id"]:r for r in changed if r["rank"] is not None}
+    common=set(b)&set(c)
+    bt={r["owner_group_id"] for r in b.values() if r["rank"]<=k}
+    ct={r["owner_group_id"] for r in c.values() if r["rank"]<=k}
+    bo={r["owner_group_id"]:i for i,r in enumerate(sorted((b[g] for g in common),key=lambda r:r["rank"]),1)}
+    co={r["owner_group_id"]:i for i,r in enumerate(sorted((c[g] for g in common),key=lambda r:r["rank"]),1)}
+    n=len(common)
+    rho=1-6*sum((bo[g]-co[g])**2 for g in common)/(n*(n*n-1)) if n>1 else None
+    return {"common_ranked":n,"eligible_entrants":len(set(c)-set(b)),"eligible_exits":len(set(b)-set(c)),
+        "top_k":k,"top_overlap":len(bt&ct),"top_jaccard":len(bt&ct)/len(bt|ct) if bt|ct else None,
+        "mean_absolute_rank_shift":sum(abs(b[g]["rank"]-c[g]["rank"]) for g in common)/n if n else None,
+        "spearman_ordinal_common":rho,
+        "ev_sign_flips":sum((dec(b[g]["raw_ev_cents"])>=0)!=(dec(c[g]["raw_ev_cents"])>=0) for g in common)}
