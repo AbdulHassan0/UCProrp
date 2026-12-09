@@ -228,7 +228,30 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.req("POST",route,data,origin="https://other.example")[0],403)
         self.assertEqual(self.req("POST",route,{**data,"contact":"Fixture"},origin=self.origin)[0],400)
         self.assertEqual(self.req("POST",route,data,origin=self.origin)[0],200)
-        start={"action":"start","id":eid,"requested":True,"channel_confirmed":True,"free_option":True}
+        queue="/api/claim-queue"
+        assessment={"property_ref":"123","role":"business","size":"unknown","size_verified":False,
+            "balance_cents":500000,"owners":1,"pending":0,"paid":0,"shares":False,"property_type":"CK01",
+            "requested":True,"available":True,"authority":True,"free_option":True}
+        code,payload,_=self.req("POST",queue,{"action":"add","assessment":assessment},origin=self.origin)
+        self.assertEqual(code,200)
+        claim_id=json.loads(payload)["id"]
+        self.assertEqual(self.req("POST",queue,{"action":"next"},origin=self.origin)[0],200)
+        start={"action":"start","id":eid,"requested":True,"channel_confirmed":True,"free_option":True,"claim_id":claim_id}
+        self.assertEqual(self.req("POST",route,start,origin=self.origin)[0],400)
+        case_action={"id":claim_id,"confirmed":True}
+        publication={"action":"record_publication",**case_action,"publication_date":"2025-01-01",
+            "source":"https://www.sco.ca.gov/fixture-notice.html","controller_possession":True}
+        for step in range(3):
+            self.assertEqual(self.req("POST",queue,{"action":"confirm_step",**case_action,"step":step},origin=self.origin)[0],200)
+        for action in ("agreement","draft"):
+            self.assertEqual(self.req("POST",queue,{"action":action,**case_action},origin=self.origin)[0],400)
+        self.assertEqual(self.req("POST",queue,publication,origin="https://other.example")[0],403)
+        self.assertEqual(self.req("POST",queue,publication,origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST",queue,{"action":"draft",**case_action},origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST",queue,{"action":"confirm_step",**case_action,"step":3},origin=self.origin)[0],200)
+        code,payload,_=self.req("POST",queue,{"action":"agreement",**case_action},origin=self.origin)
+        self.assertEqual(code,200)
+        self.assertIn("form_investigator_agreement.pdf",json.loads(payload)["form_url"])
         self.assertEqual(self.req("POST",route,{**start,"requested":False},origin=self.origin)[0],400)
         self.assertEqual(self.req("POST",route,start,origin=self.origin)[0],200)
         self.assertEqual(self.req("POST",route,{"action":"prepare","id":eid,"confirmed":True},origin=self.origin)[0],200)

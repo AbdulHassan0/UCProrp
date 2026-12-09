@@ -4,6 +4,7 @@ from datetime import datetime,timezone,timedelta
 from pilot_store import PilotStore
 from research_review import ResearchReview
 from business_correspondence import BusinessCorrespondence
+from claim_queue import ClaimQueue
 class CorrespondenceTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
@@ -18,7 +19,19 @@ class CorrespondenceTests(unittest.TestCase):
     def checked(self):
         eid=self.accepted();self.assertEqual(self.cor.review(eid,True,True,True,True,True)["score"],9);return eid
     def started(self):
-        eid=self.checked();self.cor.start(eid,True,True,True);return eid
+        eid=self.checked()
+        queue=ClaimQueue(self.store)
+        claim_id=queue.add({"property_ref":"999","role":"business","size":"small","size_verified":True,
+            "balance_cents":500000,"owners":1,"pending":0,"paid":0,"shares":False,"property_type":"CK01",
+            "requested":True,"available":True,"authority":True,"free_option":True})["id"]
+        queue.next()
+        with self.assertRaisesRegex(ValueError,"verified notice"):
+            self.cor.start(eid,True,True,True,claim_id)
+        queue.record_publication(claim_id,True,"2025-01-01","https://www.sco.ca.gov/fixture-notice.html",True)
+        with self.assertRaisesRegex(ValueError,"verified notice"):
+            self.cor.start(eid,True,True,True)
+        self.cor.start(eid,True,True,True,claim_id)
+        return eid
     def test_empty(self):
         s=self.cor.snapshot();self.assertEqual(s["rows"],[]);self.assertEqual(s["counts"]["threads"],0);self.assertFalse(s["live_sending"])
     def test_checks_required(self):
@@ -72,6 +85,15 @@ class CorrespondenceTests(unittest.TestCase):
         eid=self.started()
         s=PilotStore(self.path);c=BusinessCorrespondence(s,ResearchReview(s))
         self.assertEqual(c.snapshot()["rows"][0]["stage"],"requested")
+    def test_notice_required_for_preexisting_prepared_thread(self):
+        eid=self.started()
+        self.cor.step(eid,"prepare",True)
+        with self.store.tx() as c:
+            c.execute("DELETE FROM business_thread_claims WHERE evidence_id=?",(eid,))
+        with self.assertRaisesRegex(ValueError,"verified notice"):
+            self.cor.draft(eid)
+        with self.assertRaisesRegex(ValueError,"verified notice"):
+            self.cor.step(eid,"reported_sent",True)
     def test_no_send_action(self):
         eid=self.started()
         with self.assertRaises(ValueError):self.cor.step(eid,"send",True)

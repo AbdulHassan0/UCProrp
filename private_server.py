@@ -184,7 +184,14 @@ def make_server(store,password,port=8765):
                         result=queue.next()
                     elif action=="confirm_step" and set(data)=={"action","id","confirmed","step"}:
                         result=queue.action(data["id"],action,data["confirmed"],data["step"])
-                    elif action in ("draft","skip","withdraw") and set(data)=={"action","id","confirmed"}:
+                    elif action=="record_publication" and set(data)=={
+                        "action","id","confirmed","publication_date","source","controller_possession"
+                    }:
+                        result=queue.record_publication(
+                            data["id"],data["confirmed"],data["publication_date"],
+                            data["source"],data["controller_possession"],
+                        )
+                    elif action in ("agreement","draft","skip","withdraw") and set(data)=={"action","id","confirmed"}:
                         result=queue.action(data["id"],action,data["confirmed"])
                     else:raise ValueError("Unsupported queue action or fields")
                 elif self.path=="/api/correspondence":
@@ -195,8 +202,8 @@ def make_server(store,password,port=8765):
                         if set(data)!=fields:raise ValueError("Unexpected review fields")
                         result=correspondence.review(eid,data["legal_entity"],data["official_site"],data["published_role"],data["independent_source"],data["confirmed"])
                     elif action=="start":
-                        if set(data)!={"action","id","requested","channel_confirmed","free_option"}:raise ValueError("Unexpected request fields")
-                        result=correspondence.start(eid,data["requested"],data["channel_confirmed"],data["free_option"])
+                        if set(data)!={"action","id","requested","channel_confirmed","free_option","claim_id"}:raise ValueError("Unexpected request fields")
+                        result=correspondence.start(eid,data["requested"],data["channel_confirmed"],data["free_option"],data["claim_id"])
                     elif action=="draft":
                         if set(data)!={"action","id","confirmed"} or data["confirmed"] is not True:raise ValueError("Explicit draft review required")
                         result=correspondence.draft(eid)
