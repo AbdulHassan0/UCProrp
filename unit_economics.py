@@ -13,7 +13,8 @@ def scenario(segment,value_cents,match_rate,monthly_fixed_cents,monthly_groups,r
     s=c["segments"][segment]
     match=prob(match_rate)
     # Matching/eligibility is a screening fraction; contact is conditional on matching.
-    contact=match*prob(s["contact"]) if channel_allowed and segment in {"small_business","individual","large_business"} else Decimal(0)
+    conditional_contact=prob(s["contact"])
+    contact=match*conditional_contact if channel_allowed and segment in {"small_business","individual","large_business"} else Decimal(0)
     response=prob(s["response"] if response is None else response)
     approved=prob(s["approved"] if approved is None else approved)
     fee=prob(c["fee_rate"])
@@ -23,7 +24,10 @@ def scenario(segment,value_cents,match_rate,monthly_fixed_cents,monthly_groups,r
     denom=Decimal(value_cents)*fee*contact*response
     break_even=cost/denom if denom else None
     return {"label":"ASSUMPTION / TEST","segment":segment,"group_value_cents":value_cents,
-        "match_fraction":str(match),"effective_contact":str(contact),"response":str(response),
+        "match_fraction":str(match),"contact_given_match":str(conditional_contact),"effective_contact":str(contact),"response":str(response),
+        "channel_allowed_assumption":channel_allowed,"paid_probability_per_screened_group":str(contact*response*approved),
+        "research_cost_cents":s["research_cents"],"outreach_cost_per_contact_cents":s["outreach_cents"],"support_cost_per_response_cents":s["support_cents"],
+        "fixed_cost_per_group_cents_unrounded":str(fixed),"expected_fee_cents_unrounded":str(gross),"expected_cost_cents_unrounded":str(cost),
         "approved":str(approved),"fee_rate":str(fee),"monthly_groups":monthly_groups,
         "monthly_fixed_cents":monthly_fixed_cents,"variable_cost_cents":cent(variable),
         "cost_per_screened_group_cents":cent(cost),"expected_fee_cents":cent(gross),
