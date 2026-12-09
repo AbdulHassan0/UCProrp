@@ -4,7 +4,6 @@ on:
     branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4, procovery-ci-triage]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
-    branches: [main, procovery-gate-0, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4]
   workflow_dispatch:
 concurrency:
   group: hygiene-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
@@ -12,10 +11,20 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  stack-policy:
+    runs-on: ubuntu-latest
+    outputs:
+      run_scan: ${{ steps.policy.outputs.run_scan }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - id: policy
+        run: python3 scripts/stack_policy.py
   prospective:
-    # Current stack head is PR #6; older stacked draft PRs skip redundant jobs.
-    # Push scans remain enabled independently, including on docs-only changes.
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main' || github.head_ref == 'procovery-ci-triage'
+    needs: stack-policy
+    if: needs.stack-policy.outputs.run_scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

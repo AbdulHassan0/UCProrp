@@ -20,6 +20,8 @@ def pilot_fit(owner_kind,size_verified,requested):
     if owner_kind=='estate':return 'Authority review required'
     return 'Unverified organization size — review'
 def summarize(path):
+    from hygiene_gate import require_real_data
+    require_real_data()
     import pandas as pd
     import numpy as np
     with zipfile.ZipFile(path) as z:
