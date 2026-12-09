@@ -100,5 +100,29 @@
       "approved": false,
       "description": "$1.25 labor + conservative $0.01 allocated delivery; actual usage pricing separately documented"
     }
+  },
+  "screening_floor_grid": {
+    "source": "ASSUMPTION — 2026-12-09; sensitivity grid, not measured channel performance",
+    "monthly_fixed_cents": 2880,
+    "monthly_screened_groups": 100,
+    "scenarios": {
+      "low": {
+        "match": "0.10",
+        "probability_multiplier": "0.80"
+      },
+      "base": {
+        "match": "0.30",
+        "probability_multiplier": "1.00"
+      },
+      "high": {
+        "match": "0.60",
+        "probability_multiplier": "1.20"
+      }
+    },
+    "channels": {
+      "small_business": "postal_business",
+      "large_business": "postal_business",
+      "individual": "consented_email"
+    }
   }
 }
