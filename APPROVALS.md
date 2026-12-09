@@ -52,3 +52,6 @@ A-01 NOT APPROVED (visibility); A-02 NOT APPROVED (historical candidate review n
 
 ## Phase 4 attorney review additions — PENDING
 Review ATTORNEY-PACKET.md, approve counsel engagement and spend separately, obtain written legal review of postal business solicitation and inbound consented individual acquisition (including $5 planning assumption, absorbed by company, no claimant surcharge). No attorney contacted, no mail, ads, referral payments or consented lead acquisition authorized.
+
+## Phase 4 prospective CI — historical gate unchanged
+New-commit hygiene CI is a separate engineering control; historical 164 residual occurrences remain unresolved, A-02 NOT APPROVED. Green prospective CI does not close the historical gate or authorize real-data processing, merge or production. Full-history review remains private and pending; no history rewrite.
