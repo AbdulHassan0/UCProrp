@@ -54,7 +54,7 @@ DEMO-008,Demo River Industries Inc.,Houston,7200</textarea><div style="display:f
 })();
 
 const $=id=>document.getElementById(id),money=n=>n===null?'Unknown':n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
-const seed=[{id:'DEMO-001',company:'Demo Alpha Manufacturing LLC',city:'Houston',value:27500,stage:0,eligible:true},{id:'DEMO-002',company:'Demo Cedar Logistics LLC',city:'Dallas',value:12500,stage:0,eligible:true},{id:'DEMO-003',company:'Demo Bayou Supply Inc.',city:'Beaumont',value:8800,stage:0,eligible:true},{id:'DEMO-004',company:'Demo Summit Services LLC',city:'Austin',value:5000,stage:0,eligible:true},{id:'DEMO-005',company:'Demo Mesa Trading LLC',city:'El Paso',value:2500,stage:0,eligible:false},{id:'DEMO-006',company:'Demo Prairie Industries Inc.',city:'Fort Worth',value:null,stage:0,eligible:false}];
+const seed=[{id:'DEMO-001',company:'TEST Owner 0001',city:'Houston',value:27500,stage:0,eligible:true},{id:'DEMO-002',company:'TEST Owner 0002',city:'Dallas',value:12500,stage:0,eligible:true},{id:'DEMO-003',company:'TEST Owner 0003',city:'Beaumont',value:8800,stage:0,eligible:true},{id:'DEMO-004',company:'TEST Owner 0004',city:'Austin',value:5000,stage:0,eligible:true},{id:'DEMO-005',company:'TEST Owner 0005',city:'El Paso',value:2500,stage:0,eligible:false},{id:'DEMO-006',company:'TEST Owner 0006',city:'Fort Worth',value:null,stage:0,eligible:false}];
 const ownerType=x=>x.ownerType||'business';
 const stages=['Candidate','Contact verified','Draft review','Approved demo','Sent simulation','Interested','Handoff ready','Claim simulated','Declined'];
 let rows=structuredClone(seed),view='leads',selected=rows[0].id;
@@ -146,7 +146,7 @@ function parseDemoCsv(raw, existing){
     const fields=line.split(',').map(x=>x.trim());
     if(fields.length!==4)throw Error('Row '+(i+2)+': exactly four unquoted fields required');
     const [id,company,city,value]=fields;
-    if(!/^DEMO-[0-9]{3,8}$/.test(id)||!/^Demo [A-Za-z0-9 .&-]{1,65}$/.test(company)||! /^(Houston|Dallas|Austin|Beaumont|El Paso|Fort Worth|San Antonio|Other)$/.test(city))throw Error('Row '+(i+2)+': use demo IDs, fictional Demo names and supported cities');
+    if(!/^DEMO-[0-9]{3,8}$/.test(id)||! /^(?:Demo [A-Za-z0-9 .&-]{1,65}|TEST Owner [0-9]{4})$/.test(company)||! /^(Houston|Dallas|Austin|Beaumont|El Paso|Fort Worth|San Antonio|Other)$/.test(city))throw Error('Row '+(i+2)+': use demo IDs, fictional Demo names and supported cities');
     if(value!==''&&!/^\d{1,9}(\.\d{1,2})?$/.test(value))throw Error('Row '+(i+2)+': invalid nonnegative value');
     if(seen.has(id)){duplicates++;continue} seen.add(id);
     const amount=value===''?null:Number(value);
@@ -155,7 +155,7 @@ function parseDemoCsv(raw, existing){
   return {accepted,duplicates};
 }
 $('batch').onclick=()=>{let count=0;for(const x of rows.filter(x=>x.stage===0&&x.eligible&&!x.suppressed&&ownerType(x)==='business').slice(0,25))if(fixtureResearch(x))count++;$('batchStatus').textContent=count+' fictional contacts found; no external requests were made.';switchView('leads')};
-$('addIndividual').onclick=()=>{let n=900;while(rows.some(x=>x.id==='DEMO-'+n))n++;let id='DEMO-'+n;rows.push({id,company:'Demo Individual '+(n-899),city:'Houston',value:6500,stage:0,eligible:true,ownerType:'individual',ownerConsent:true,history:['Fictional owner requested assistance and agreed to sample contact']});switchView('leads');$('ownerFilter').value='individual';selected=id;render();$('batchStatus').textContent='Fictional individual inquiry added with simulated consent. No actual contact information collected.';};
+$('addIndividual').onclick=()=>{let n=900;while(rows.some(x=>x.id==='DEMO-'+n))n++;let id='DEMO-'+n;rows.push({id,company:'TEST Owner '+String(n).padStart(4,'0'),city:'Houston',value:6500,stage:0,eligible:true,ownerType:'individual',ownerConsent:true,history:['Fictional owner requested assistance and agreed to sample contact']});switchView('leads');$('ownerFilter').value='individual';selected=id;render();$('batchStatus').textContent='Fictional individual inquiry added with simulated consent. No actual contact information collected.';};
 $('prepareBatch').onclick=()=>{let count=0;for(const x of rows.filter(draftable).slice(0,25)){if(!draftable(x))continue;x.stage=2;(x.history??=[]).push(stages[2]);count++}switchView('outreach');$('filter').value='review';render();$('batchStatus').textContent=count+' sample drafts prepared. Each still requires review.'};
 $('csvopen').onclick=()=>{$('intake').classList.remove('hide');$('csv').focus()};
 $('csvclose').onclick=()=>$('intake').classList.add('hide');

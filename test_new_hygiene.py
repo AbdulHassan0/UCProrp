@@ -59,3 +59,12 @@ class NewHygieneTests(unittest.TestCase):
             rc=h.audit_tree(head)
         self.assertEqual(rc,0)
         self.assertIn("current_tree_unclassified_total=0",out.getvalue())
+
+    def test_numbered_test_name_and_reserved_domains(self):
+        for name in (b"TEST Owner 0001",b"TEST Owner 9999"):
+            self.assertEqual(list(h.candidates(b'owner_'+b'name: "'+name+b'"')),[])
+        for name in (b"TEST Owner 1",b"TEST Owner 00001",b"TEST Owner 1234 suffix",b"TEST Owner OTHER"):
+            self.assertIsNone(list(h.candidates(b'owner_'+b'name: "'+name+b'"'))[0][2])
+        for domain in (b"example.com",b"fixture.test"):
+            self.assertEqual(list(h.candidates(b"role"+b"@"+domain))[0][2],"reserved_documentation_domain")
+        self.assertIsNone(list(h.candidates(b"role"+b"@"+b"example.com.invalid-domain"))[0][2])

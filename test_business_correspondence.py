@@ -14,7 +14,7 @@ class CorrespondenceTests(unittest.TestCase):
         self.path=Path(self.tmp.name)/"test.sqlite3"
         self.store=PilotStore(self.path);self.research=ResearchReview(self.store)
         self.cor=BusinessCorrespondence(self.store,self.research)
-        self.report={"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Organization","city":"Sacramento","website":"https://fixture-organization.com/","identity_evidence":"Offline test fixture, not real evidence","contacts":[{"type":"published_role","email":"finance@fixture-organization.com","source":"https://fixture-organization.com/contact"}]}]}
+        self.report={"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Organization","city":"Sacramento","website":"https://example.com/","identity_evidence":"Offline test fixture, not real evidence","contacts":[{"type":"published_role","email":"finance@example.com","source":"https://example.com/contact"}]}]}
     def tearDown(self):self.tmp.cleanup()
     def accepted(self):
         self.research.ingest(self.report);eid=self.research.snapshot()["evidence"][0]["evidence_id"]
@@ -57,7 +57,7 @@ class CorrespondenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.cor.step(eid,"reported_sent",True)
         self.cor.step(eid,"prepare",True);d=self.cor.draft(eid)
         self.assertFalse(d["sent"]);self.assertIn("https://claimit.ca.gov/",d["body"])
-        self.assertEqual(d["to"],"finance@fixture-organization.com")
+        self.assertEqual(d["to"],"finance@example.com")
         self.cor.step(eid,"reported_sent",True)
         with self.assertRaises(ValueError):self.cor.draft(eid)
         self.cor.step(eid,"replied",True)

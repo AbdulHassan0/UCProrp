@@ -1,0 +1,27 @@
+# Current-tree candidate remediation (redacted)
+Original tree e6a03e7. No values or hashes emitted. Every occurrence is a fixture/test field, based on source context (not identity verification). Synthetic literals replaced rather than classified as real data. No A-02 closure, no history rewrite.
+
+| File | Original line | Type | Category |
+|---|---:|---|---|
+| browser_check.py | 360 | email | offline browser fixture |
+| demo-fixtures.html | 57 | name | synthetic seed fixture |
+| demo-fixtures.html | 57 | name | synthetic seed fixture |
+| demo-fixtures.html | 57 | name | synthetic seed fixture |
+| demo-fixtures.html | 57 | name | synthetic seed fixture |
+| demo-fixtures.html | 57 | name | synthetic seed fixture |
+| demo-fixtures.html | 57 | name | synthetic seed fixture |
+| demo-fixtures.html | 158 | name | synthetic generated fixture |
+| test_business_correspondence.py | 17 | email | offline research fixture |
+| test_business_correspondence.py | 60 | email | expected fixture assertion |
+| test_contact_discovery.py | 6 | name | offline directory fixture |
+| test_directory_batch.py | 8 | name | offline lead fixture |
+| test_directory_batch.py | 9 | name | offline directory fixture |
+| test_directory_batch.py | 32 | name | duplicate-domain fixture |
+| test_directory_batch.py | 33 | name | duplicate-domain fixture |
+| test_mail_sandbox.py | 44 | email | negative address control |
+| test_pilot_store.py | 145 | name | synthetic API fixture |
+| test_pilot_store.py | 240 | email | offline API fixture |
+| test_research_review.py | 20 | email | role mailbox fixture |
+| test_research_review.py | 36 | email | negative personal mailbox control |
+| test_work_desk.py | 95 | email | legacy exclusion fixture |
+Numbered TEST Owner names and reserved documentation domains only. Negative mailbox and nonconforming name/domain tests retained. Existing historical baseline remains pending; no candidate values copied to this report.

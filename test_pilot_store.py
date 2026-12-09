@@ -15,7 +15,7 @@ class StoreTests(unittest.TestCase):
         self.path=Path(self.tmp.name)/"pilot.sqlite3"
         self.s=PilotStore(self.path)
         self.id="DEMO-001"
-        self.s.add(self.id,"Demo Alpha LLC","Houston",1000000)
+        self.s.add(self.id,"TEST Owner 0008 LLC","Houston",1000000)
     def tearDown(self):
         self.tmp.cleanup()
     def row(self):
@@ -32,12 +32,12 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(row["email"],"finance@demo-001.example")
         self.assertEqual(len(row["history"]),3)
     def test_duplicate_import(self):
-        self.assertFalse(self.s.add(self.id,"Demo Alpha LLC","Houston",1000000))
-        with self.assertRaises(ValueError):self.s.add(self.id,"Demo Alpha LLC","Houston",1000001)
+        self.assertFalse(self.s.add(self.id,"TEST Owner 0008 LLC","Houston",1000000))
+        with self.assertRaises(ValueError):self.s.add(self.id,"TEST Owner 0008 LLC","Houston",1000001)
     def test_no_real_data(self):
         with self.assertRaises(ValueError):self.s.add("REAL-001","Company","Houston",1000000)
     def test_unknown_value(self):
-        self.s.add("DEMO-002","Demo Beta","Austin",None)
+        self.s.add("DEMO-002","TEST Owner 0009","Austin",None)
         with self.assertRaises(ValueError):self.s.research("DEMO-002")
     def test_batch(self):
         r=self.s.batch_research([self.id,self.id,"DEMO-404"])
@@ -47,7 +47,7 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.s.batch_research([self.id]*26)
     def test_duplicate_company(self):
         self.researched();self.s.draft(self.id)
-        self.s.add("DEMO-002","Demo Alpha LLC","Austin",1000000)
+        self.s.add("DEMO-002","TEST Owner 0008 LLC","Austin",1000000)
         self.s.research("DEMO-002")
         with self.assertRaises(ValueError):self.s.draft("DEMO-002")
     def test_transaction_rollback(self):
@@ -90,7 +90,7 @@ class StoreTests(unittest.TestCase):
         self.sent();self.s.suppress(self.id)
         second=PilotStore(self.path)
         self.assertEqual(second.due("9999-01-01T00:00:00+00:00"),[])
-        second.add("DEMO-002","Demo Alpha LLC","Dallas",1000000)
+        second.add("DEMO-002","TEST Owner 0008 LLC","Dallas",1000000)
         with self.assertRaises(ValueError):second.research("DEMO-002")
     def test_audit_immutable(self):
         with self.assertRaises(sqlite3.IntegrityError):
@@ -106,7 +106,7 @@ class StoreTests(unittest.TestCase):
         for t in threads:t.join()
         self.assertEqual(sorted(outcomes),[False,True])
     def test_no_sensitive_source(self):
-        with self.assertRaises(ValueError):self.s.add("DEMO-002","Demo Beta","Austin",1000000,"actual record")
+        with self.assertRaises(ValueError):self.s.add("DEMO-002","TEST Owner 0009","Austin",1000000,"actual record")
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
@@ -142,7 +142,7 @@ class ApiTests(unittest.TestCase):
     def test_no_live_action(self):
         self.assertEqual(self.req("POST","/api/action",{"action":"send","id":"DEMO-001"},origin=self.origin)[0],400)
     def test_end_to_end_api(self):
-        data={"action":"add","id":"DEMO-009","company":"Demo Test LLC","city":"Houston","value_cents":1000000}
+        data={"action":"add","id":"DEMO-009","company":"TEST Owner 0010","city":"Houston","value_cents":1000000}
         self.assertEqual(self.req("POST","/api/action",data,origin=self.origin)[0],200)
         for action,extra in [("research",{}),("draft",{}),("approve",{"reviewed":True}),("simulate_sent",{}),("reply",{"interested":True}),("handoff",{"ownership":True,"free_option":True,"authorization":True}),("claim_reported",{"confirmed":True})]:
             status,body,_=self.req("POST","/api/action",{"action":action,"id":"DEMO-009",**extra},origin=self.origin)
@@ -237,7 +237,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.req("GET","/correspondence")[0],200)
         self.assertEqual(json.loads(self.req("GET",route)[1])["rows"],[])
         review=ResearchReview(self.store)
-        review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Org","city":"Sacramento","website":"https://fixture-org.com/","identity_evidence":"Offline API test","contacts":[{"type":"published_role","email":"finance@fixture-org.com","source":"https://fixture-org.com/contact"}]}]})
+        review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Org","city":"Sacramento","website":"https://example.com/","identity_evidence":"Offline API test","contacts":[{"type":"published_role","email":"finance@example.com","source":"https://example.com/contact"}]}]})
         eid=review.snapshot()["evidence"][0]["evidence_id"]
         review.decide(eid,"accepted",True)
         data={"action":"review","id":eid,"legal_entity":True,"official_site":True,"published_role":True,"independent_source":True,"confirmed":True}

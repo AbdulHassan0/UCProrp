@@ -107,7 +107,7 @@ with sync_playwright() as p:
         expect(page.locator(".metrics")).to_contain_text("3,364,790")
         expect(page.locator(".metrics")).to_contain_text("$9.55B")
         expect(page.locator("#rows")).to_have_count(0)
-        expect(page.get_by_text("Demo Alpha Manufacturing LLC")).to_have_count(0)
+        expect(page.get_by_text("TEST Owner 0001")).to_have_count(0)
         expect(page.locator("a[href='owner-demo.html']")).to_have_count(0)
         expect(page.get_by_role("link",name="Procovery home")).to_be_visible()
         expect(page.locator("#v2-overview")).to_contain_text("1,173,694")
@@ -357,7 +357,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         from research_review import ResearchReview
         from datetime import datetime,timezone
         fixture_review=ResearchReview(store)
-        fixture_review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Browser Org","city":"Sacramento","website":"https://fixture-browser-org.com/","identity_evidence":"Offline browser fixture","contacts":[{"type":"published_role","email":"finance@fixture-browser-org.com","source":"https://fixture-browser-org.com/contact"}]}]})
+        from unittest.mock import patch
+        with patch('hygiene_gate.require_operational_data'):
+            fixture_review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Browser Org","city":"Sacramento","website":"https://example.com/","identity_evidence":"Offline browser fixture","contacts":[{"type":"published_role","email":"finance@example.com","source":"https://example.com/contact"}]}]})
         eid=next(r["evidence_id"] for r in fixture_review.snapshot()["evidence"] if r["company"]=="Fixture Browser Org")
         fixture_review.decide(eid,"accepted",True)
         page.reload()

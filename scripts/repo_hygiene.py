@@ -34,6 +34,7 @@ INSTITUTIONS = {b"sco", b"california state controller's office",
     b"github", b"github actions"}
 BOT = re.compile(rb"(?i)(?:\d+\+)?[a-z0-9-]+\[bot\]@users\.noreply\.github\.com$|(?:\d+\+)?[a-z0-9-]+@users\.noreply\.github\.com$")
 # Do not infer synthetic status from a neighboring paragraph or file name.
+TEST_OWNER = re.compile(rb"TEST Owner [0-9]{4}")
 MARKED = re.compile(rb"(?i)(?:^TEST(?:[\s_-]|$)|^synthetic(?:[\s_-]|$)|^fictional(?:[\s_-]|$)|^fixture(?:[\s_-]|$))")
 SAFE_PATHS = frozenset()
 def safe_path(p):
@@ -50,7 +51,7 @@ def candidates(raw):
         yield "email", v, "github_noreply" if BOT.fullmatch(v) else None
     for m in NAME.finditer(raw):
         v=m.group(1).strip()
-        if MARKED.search(v) or v.lower() in (b"example",b"placeholder",b"redacted",b"unknown"):
+        if (TEST_OWNER.fullmatch(v) or (MARKED.search(v) and not v.lower().startswith(b"test owner"))) or v.lower() in (b"example",b"placeholder",b"redacted",b"unknown"):
             continue
         yield "name",v.lower(),"public_institution" if v.lower() in INSTITUTIONS else None
     for m in ID.finditer(raw):
@@ -144,7 +145,7 @@ def self_test():
     assert list(candidates(b"TEST@"+b"fixture.example"))[0][2]=="reserved_documentation_domain"
     assert list(candidates(b"TEST@"+b"users.noreply.github.com"))[0][2]=="github_noreply"
     assert list(candidates(b'owner_'+b'name: "SCO"'))[0][2]=="public_institution"
-    assert not list(candidates(b'owner_'+b'name: "TEST OWNER"'))
+    assert not list(candidates(b'owner_'+b'name: "TEST Owner 0001"'))
     assert list(candidates(b'owner_'+b'name: "UNCLASSIFIED"'))[0][2] is None
     assert list(candidates(b"123"+b"-45-"+b"6789"))[0][0]=="ssn_tin"
     assert entry("name",b"sco",b"[staged]","TEST","public_institution")["hash"] != "sco"

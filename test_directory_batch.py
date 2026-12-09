@@ -5,8 +5,8 @@ from directory_batch import run_batch,directory_rows,write_private
 
 class BatchTests(unittest.TestCase):
     def setUp(self):
-        self.leads=[{"company":"Demo Alpha","city":"Houston"}]
-        self.directory=[{"company":"Demo Alpha","city":"Houston","url":"https://alpha.example/","evidence":"fixture","approved":True,"permitted_access":True}]
+        self.leads=[{"company":"TEST Owner 0008","city":"Houston"}]
+        self.directory=[{"company":"TEST Owner 0008","city":"Houston","url":"https://alpha.example/","evidence":"fixture","approved":True,"permitted_access":True}]
         self.calls=[]
     def lookup(self,*a,**kw):
         self.calls.append((a,kw))
@@ -29,8 +29,8 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(run_batch(self.leads,self.directory,True,self.lookup)[0]["status"],"identity_review")
         self.assertFalse(self.calls)
     def test_domain_dedup(self):
-        self.leads.append({"company":"Demo Beta","city":"Houston"})
-        self.directory.append(self.directory[0]|{"company":"Demo Beta"})
+        self.leads.append({"company":"TEST Owner 0009","city":"Houston"})
+        self.directory.append(self.directory[0]|{"company":"TEST Owner 0009"})
         self.assertEqual([r["status"] for r in run_batch(self.leads,self.directory,True,self.lookup)],["found","domain_already_processed"])
         self.assertEqual(len(self.calls),1)
     def test_write_no_overwrite(self):
@@ -41,7 +41,7 @@ class BatchTests(unittest.TestCase):
     def test_csv_validation(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"directory.csv"
-            p.write_text("company,city,url,evidence,approved,permitted_access\nDemo Alpha,Houston,https://alpha.example/,fixture,yes,maybe\n")
+            p.write_text("company,city,url,evidence,approved,permitted_access\nTEST Owner 0008,Houston,https://alpha.example/,fixture,yes,maybe\n")
             with self.assertRaises(ValueError):directory_rows(p)
 
 if __name__=="__main__": unittest.main()
