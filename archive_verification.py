@@ -63,9 +63,9 @@ def safe_failure(exc):
     elif type(exc) is ValueError and len(exc.args)==1 and type(exc.args[0]) is str and exc.args[0] in SAFE_MESSAGES:
         message=exc.args[0]
     return "Archive verification failed: "+json.dumps({"exception_type":kind,**location,"message":message},ensure_ascii=True,separators=(",",":"))
-def verify(download=download_and_summarize):
+def verify(download=None):
     require_operational_data()
-    report=validate(download())
+    report=validate((download or download_and_summarize)())
     if not any(b["count"] and b["cash_cents"] is not None for b in report["bands"]):
         raise ValueError("No qualifying aggregate groups verified")
     return report
