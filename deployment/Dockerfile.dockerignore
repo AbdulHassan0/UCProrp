@@ -1,0 +1,10 @@
+**
+!/*.py
+!/*.html
+!/*.css
+!/california-readiness.json
+!/california-readiness-v2.json
+!/california-investigator-agreement.md
+!/deployment/
+!/deployment/document_vault.py
+!/deployment/Dockerfile
