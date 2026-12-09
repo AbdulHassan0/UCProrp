@@ -58,3 +58,6 @@ New-commit hygiene CI is a separate engineering control; historical 164 residual
 
 ## Phase 4 merge and SCO schedule decision — PENDING
 See MERGE-ORDER.md. #1 is non-default; #2 would introduce schedule to main, if merged. Secret never created by merge; existing presence unknown. Do not merge, retarget, set secret, dispatch or enable workflow without explicit approval. Require reviewed default-branch schedule hold or explicit approval of real refresh and Actions artifact policy before any merge containing it. A-03 local aggregate permission (not granted) would not by itself authorize scheduled real archive processing in Actions. Historical hygiene pending; prospective green does not clear it.
+
+## Follow-up A-04 roster and A-06 preview — 2026-12-09
+A-04 is the reviewed-roster sanctioned-source and contact-evidence approval, NOT APPROVED. See REVIEWED-ROSTER.md. A-02/A-03 remain closed, no real archive access or roster creation. A-06 now explicitly authorizes only an orphan-branch TEST demo preserving existing root, no main merge. Current-tree remediation does not clear historical A-02. No orphan commit, Pages configuration, merge, branch deletion, secret creation or live action authorized by this record. Static TEST artifact may be prepared; no deploy claimed.

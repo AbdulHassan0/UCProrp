@@ -47,6 +47,7 @@ def main():
                     page.locator("#lead-rows tr").first.click()
                     expect(page.locator("#case-title")).to_contain_text("TEST Owner")
                     expect(page.locator("#case-evidence")).to_contain_text("DISABLED")
+                    page.screenshot(path=out/(label+"-selected-case.png"),full_page=True)
                     page.get_by_role("button",name="Today",exact=True).click()
                     page.locator("#approval-queue details summary").first.click()
                     expect(page.locator("#approval-queue input").first).to_be_enabled()

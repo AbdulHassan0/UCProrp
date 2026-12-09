@@ -8,8 +8,9 @@ from sco_refresh import refresh
 from claim_queue import ClaimQueue
 class GateTests(unittest.TestCase):
     def test_closed_before_file_or_network(self):
+        from recovery_score_v2 import summarize as v2_summarize
         missing=Path("TEST-nonexistent.zip")
-        for fn in (lambda:scan(missing,[]),lambda:summarize(missing),lambda:refresh(missing,None,missing,b"TEST"),lambda:ClaimQueue.add(None,{})):
+        for fn in (lambda:scan(missing,[]),lambda:summarize(missing),lambda:v2_summarize(missing),lambda:refresh(missing,None,missing,b"TEST"),lambda:ClaimQueue.add(None,{})):
             with self.assertRaisesRegex(ValueError,"Real-data gate CLOSED"):fn()
         with patch("california_source.build_opener") as opener:
             with self.assertRaisesRegex(ValueError,"Real-data gate CLOSED"):

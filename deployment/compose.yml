@@ -31,7 +31,7 @@ services:
       PGPORT: '55432'
       PGUSER: procovery
       PGDATABASE: procovery
-      PRODUCTION_ACTIVATION: ${PRODUCTION_ACTIVATION:-false}
+      PRODUCTION_ACTIVATION: 'false'
     volumes:
       - ${PROCOVERY_STATE_DIR:?set private operator state directory}:/state
     entrypoint: ["/bin/sh","-ec"]

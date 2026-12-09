@@ -43,6 +43,13 @@ try:
             upload({**sample,"claims":[{**sample["claims"][0],"contact_email":"TEST"}]});expect(page.locator("#listMessage")).to_contain_text("Unexpected or missing claim fields")
             upload({**sample,"label":"REAL"});expect(page.locator("#listMessage")).to_contain_text("Real-data gate CLOSED")
             page.screenshot(path=OUT/(label+"-assistant-validation.png"),full_page=True)
+            from business_archive_match import test_fixture_run
+            upload(test_fixture_run())
+            expect(page.locator("#listMode")).to_have_value("preferred")
+            expect(page.locator("#selectedName")).to_have_text("TEST Owner 0001")
+            expect(page.locator("#claimNavStatus")).to_have_text("Claim 1 of 3")
+            page.get_by_role("button",name="Next claim").click()
+            expect(page.locator("#selectedName")).to_have_text("TEST Owner 0002")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             page.close()
         browser.close()
