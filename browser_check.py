@@ -152,7 +152,7 @@ with sync_playwright() as p:
         expect(page.locator("#noClaims")).to_be_visible()
         expect(page.locator("#activeClaim")).to_be_hidden()
         page.locator("#listMode").select_option("examples")
-        expect(page.locator(".candidate")).to_contain_text("$6,985.17")
+        expect(page.locator(".candidate")).to_contain_text("$5,000.00")
         expect(page.locator(".candidate")).to_contain_text("10/10")
         expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
         expect(page.locator("#next")).to_be_disabled()
@@ -183,16 +183,16 @@ with sync_playwright() as p:
         expect(page.get_by_role("button",name="Next claim",exact=True)).to_be_enabled()
         expect(page.locator("#claimNavStatus")).to_have_text("Claim 1 of 5")
         page.get_by_role("button",name="Next claim",exact=True).click()
-        expect(page.locator("#selectedName")).to_have_text("NVIDIA Corporation")
-        expect(page.locator("#selectedValue")).to_have_text("$12,039.30")
-        expect(page.locator("#selectedId")).to_have_text("1073588732")
+        expect(page.locator("#selectedName")).to_have_text("TEST Example Corporation 1")
+        expect(page.locator("#selectedValue")).to_have_text("$6,000.00")
+        expect(page.locator("#selectedId")).to_have_text("TEST-EX-2")
         expect(page.locator("#selectedChannel")).to_have_text("Not verified")
         expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
         page.reload()
         page.locator("#listMode").select_option("examples")
         expect(page.locator("#claimNavStatus")).to_have_text("Claim 2 of 5")
         page.get_by_role("button",name="Previous claim",exact=True).click()
-        expect(page.locator("#selectedName")).to_have_text("City of Oakland")
+        expect(page.locator("#selectedName")).to_have_text("TEST Example Agency")
         seen=set()
         for i in range(5):
             ref=page.locator("#selectedId").inner_text()
@@ -212,12 +212,12 @@ with sync_playwright() as p:
         review_date=datetime.now(timezone.utc).date().isoformat()
         def matched(id,name,size,cents):
             return {"id":str(id),"name":name,"city":"Sacramento","state":"CA","cents":cents,"type":"CK01: CASHIER CHECKS","owners":1,"pending":0,"paid":0,"shares":False,"score":10,"size":size,"entity_source":"https://example.org/entity","size_source":None if size=="unknown" else "https://example.org/size","reviewed_on":review_date}
-        claims=[matched(1,"Fixture Large INC","large",100000000),matched(2,"Fixture Small A LLC","small",900000),matched(3,"Fixture Small A LLC","small",800000),matched(4,"Fixture Small B LLC","small",700000),matched(5,"Fixture Unknown LLC","unknown",20000000),matched(6,"Fixture Agency","agency",50000000)]
-        fixture={"version":"procovery-reviewed-business-list-v1","owner_contact_records_exported":0,"snapshot_date":None,"claims":claims}
+        claims=[matched(1,"TEST Large INC","large",100000000),matched(2,"TEST Small A LLC","small",900000),matched(3,"TEST Small A LLC","small",800000),matched(4,"TEST Small B LLC","small",700000),matched(5,"TEST Unknown LLC","unknown",20000000),matched(6,"TEST Agency","agency",50000000)]
+        fixture={"version":"procovery-reviewed-business-list-v1","label":"TEST","source":"TEST synthetic reviewed business matches","rows_scanned":6,"roster_count":5,"conflicts_excluded":0,"owner_contact_records_exported":0,"snapshot_date":None,"claims":claims}
         def import_list(data):
             page.locator("#listFile").set_input_files({"name":"reviewed.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
         import_list(fixture)
-        expect(page.locator("#listMessage")).to_contain_text("3 operator-reviewed small-business claims")
+        expect(page.locator("#listMessage")).to_contain_text("3 TEST small-business claims")
         expect(page.locator("#listMode")).to_have_value("preferred")
         expect(page.locator("#selectedId")).to_have_text("2")
         expect(page.locator("#selectedFit")).to_contain_text("Small business")

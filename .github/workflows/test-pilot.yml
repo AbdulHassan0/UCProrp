@@ -26,6 +26,13 @@ jobs:
       - run: python -m pip install playwright
       - run: python dashboard_browser.py
       - run: python phase2_browser.py
+      - run: python claim_assistant_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TEST-claim-assistant-screenshots
+          path: ui-review/*-assistant-*.png
+          if-no-files-found: ignore
       - name: Aggregate TEST EV simulation
         run: python test_ev_simulation.py
       - name: TEST screening floors
