@@ -1,0 +1,49 @@
+name: Prepare and verify preserved root plus TEST preview
+description: Read-only artifact preparation; no Pages permissions or deployment
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 6924696232316c767806101fd7e4a487a250d406
+        path: .pages-baseline
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        github-token: ${{ github.token }}
+        repository: ${{ github.repository }}
+        run-id: '48319824750'
+        name: TEST-phase2-static-preview
+        path: ${{ runner.temp }}/safe-pages/uploaded
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: TEST trigger and artifact safety
+      shell: bash
+      run: python -m unittest test_pages_safety -v
+    - name: Assemble exact candidate files and summarize
+      id: assemble
+      shell: bash
+      run: python build_safe_pages.py assemble --root .pages-baseline --uploaded "$RUNNER_TEMP/safe-pages/uploaded" --dest "$RUNNER_TEMP/safe-pages/_site"
+    - name: Blocking PII and external-resource scan
+      shell: bash
+      run: python build_safe_pages.py scan --dest "$RUNNER_TEMP/safe-pages/_site"
+    - name: Blocking Gitleaks scan of candidate release
+      if: always() && steps.assemble.outcome == 'success'
+      shell: bash
+      run: |
+        set -euo pipefail
+        docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1
+        docker run --rm --network none -v "$RUNNER_TEMP/safe-pages/_site:/bundle:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 dir /bundle --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+        echo 'Pages candidate Gitleaks: zero findings'
+    - name: Install isolated browser verifier
+      id: browser_install
+      if: always() && steps.assemble.outcome == 'success'
+      shell: bash
+      run: |
+        python -m pip install playwright
+        python -m playwright install --with-deps chromium
+    - name: Browser request and TEST banner checks
+      if: always() && steps.assemble.outcome == 'success' && steps.browser_install.outcome == 'success'
+      shell: bash
+      run: python pages_safety_browser.py "$RUNNER_TEMP/safe-pages/_site"
