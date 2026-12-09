@@ -46,3 +46,15 @@ Approve secure private runtime, lawful/sanctioned source access and minimized sc
 
 ## Phase 3 deployment disposition — 2026-12-09
 Supersedes Phase 2 private-stack diagnostic STOP: TEST stack is now green after explicit Docker build-context allowlist correction. Verified first at https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304/job/148232158112 and again at https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385752. No real installation/hosting/activation authorized. All other pending approvals (hygiene, data permissions, outreach, budget, counsel, real benchmarks) remain pending.
+
+## Phase 4 owner decisions — 2026-12-09
+A-01 NOT APPROVED (visibility); A-02 NOT APPROVED (historical candidate review not recorded); A-03 NOT APPROVED (aggregate-only local real archive analysis); A-04 NOT APPROVED (blank; no scope assumed); A-05 NOT APPROVED (blank; no scope assumed). All prior approvals remain pending; no spending, real contact, signup, real archive processing, setting secrets, visibility change or merging authorized. A-03 also requires the previously documented historical hygiene closure and sanctioned source/minimized private runtime; no export or real-data results. A blank is not permission. Do not substitute TEST for real metrics.
+
+## Phase 4 attorney review additions — PENDING
+Review ATTORNEY-PACKET.md, approve counsel engagement and spend separately, obtain written legal review of postal business solicitation and inbound consented individual acquisition (including $5 planning assumption, absorbed by company, no claimant surcharge). No attorney contacted, no mail, ads, referral payments or consented lead acquisition authorized.
+
+## Phase 4 prospective CI — historical gate unchanged
+New-commit hygiene CI is a separate engineering control; historical 164 residual occurrences remain unresolved, A-02 NOT APPROVED. Green prospective CI does not close the historical gate or authorize real-data processing, merge or production. Full-history review remains private and pending; no history rewrite.
+
+## Phase 4 merge and SCO schedule decision — PENDING
+See MERGE-ORDER.md. #1 is non-default; #2 would introduce schedule to main, if merged. Secret never created by merge; existing presence unknown. Do not merge, retarget, set secret, dispatch or enable workflow without explicit approval. Require reviewed default-branch schedule hold or explicit approval of real refresh and Actions artifact policy before any merge containing it. A-03 local aggregate permission (not granted) would not by itself authorize scheduled real archive processing in Actions. Historical hygiene pending; prospective green does not clear it.

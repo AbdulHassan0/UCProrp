@@ -150,13 +150,72 @@ def self_test():
     assert entry("name",b"sco",b"[staged]","TEST","public_institution")["hash"] != "sco"
     print("TEST classifier self-check passed (8 assertions)")
 
+
+# Phase 4 prospective scan: immutable Phase 3 cutoff, no retrospective clearance.
+PHASE4_CUTOFF = "dbbd07f9f653e494f4bd139a2bf0bc33e62ee0bb"
+SHA = re.compile(r"[0-9a-f]{40}$")
+def validate_range(base,head):
+    if not SHA.fullmatch(base or "") or not SHA.fullmatch(head or ""):
+        raise ValueError("Full commit SHAs required")
+    git("cat-file","-e",base+"^{commit}")
+    git("cat-file","-e",head+"^{commit}")
+    git("merge-base","--is-ancestor",base,head)
+    return base+".."+head
+
+def blob_at(commit,path):
+    p=path.decode("utf-8","surrogateescape")
+    entries=git("ls-tree","-z",commit,"--",":(literal)"+p).split(b"\0")
+    match=[x for x in entries if x and x.split(b"\t",1)[1]==path]
+    if not match:return None
+    mode,kind,oid=match[0].split(b"\t",1)[0].split()
+    if kind!=b"blob" or mode==b"120000":
+        # Do not follow submodules/symlinks or allow an opaque change.
+        raise ValueError("Unsupported changed object")
+    return git("cat-file","blob",oid.decode("ascii"))
+
+def new_occurrences(raw):
+    return collections.Counter((kind,value) for kind,value,rule in candidates(raw)
+                               if rule!="reserved_documentation_domain" and kind!="binary")
+
+def audit_new(base,head):
+    ref=validate_range(base,head)
+    commits=git("rev-list","--reverse","--topo-order",ref).decode().splitlines()
+    counts=collections.Counter()
+    for commit in commits:
+        parents=git("show","-s","--format=%P",commit).decode().split()
+        if not parents:raise ValueError("Root commit not supported in prospective range")
+        prev=parents[0]
+        for (kind,_),n in new_occurrences(git("show","-s","--format=%B",commit)).items():
+            counts[kind]+=n
+        paths=git("diff-tree","--no-commit-id","-r","--no-renames","--name-only","--diff-filter=ACMRT","-z",prev,commit).split(b"\0")
+        for path in filter(None,paths):
+            raw=blob_at(commit,path)
+            if raw is None:raise ValueError("Changed file missing")
+            if PRIVATE.search(path) and not ENV_TEMPLATE.search(path):counts["private_path"]+=1
+            if b"\x00" in raw:counts["binary"]+=1
+            # Compare counts in the same path against first parent. Historical
+            # unchanged occurrences are not reflagged. Copy/rename/new occurrence
+            # or add-then-delete across commits is caught; no raw values emitted.
+            old=blob_at(prev,path) or b""
+            for (kind,_),n in (new_occurrences(raw)-new_occurrences(old)).items():
+                counts[kind]+=n
+    print("new_commits_scanned="+str(len(commits)))
+    for k in ("email","name","ssn_tin","private_path","binary"):
+        print("new_"+k+"_candidates="+str(counts[k]))
+    print("new_unclassified_total="+str(sum(counts.values())))
+    print("historical_gate=PENDING_A02_NOT_EVALUATED")
+    return int(bool(counts))
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["history","staged","self-test"])
+    parser.add_argument("mode",choices=["history","staged","self-test","new"])
     parser.add_argument("--baseline-out")
+    parser.add_argument("--base")
+    parser.add_argument("--head")
     args=parser.parse_args()
     try:
         if args.mode=="self-test":self_test();return 0
+        if args.mode=="new":return audit_new(args.base,args.head)
         return audit_history(args.baseline_out) if args.mode=="history" else staged()
     except Exception:
         print("Hygiene scan incomplete; inspect privately.")
