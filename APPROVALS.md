@@ -25,3 +25,6 @@ PENDING: green hygiene CI and owner A-02 recorded before real archive access. Th
 
 ## Phase 2 B — sanctioned entity source and benchmark
 PENDING: attorney/source review of SOS bizfile prohibited uses and filing-data terms; determine sanctioned bulk-order scope, cost and permissions before any order or signup. No interactive automated access. Real benchmark only after hygiene gate and A-02; 100 independent business labels and 20-row private spot-check. Sender identity, postal address and working opt-out require separate production approval. No delivery enabled.
+
+## Phase 2 item 5 — optional hosting/spend
+PENDING: remain local until owner approves. Proposed DigitalOcean US 4 GiB + weekly backups $28.80/month base, plus unverified offsite backup/tax/overage; no spending until budget cap and DPA approved. Email separately pending consent-based use, provider terms, approved domain/identity/opt-out and $15/month Postmark candidate. Resend expressly forbids unsolicited cold outreach; Postmark requires permission-based lists. Do not sign up, buy a domain, publish DNS, or send. Source URLs in COSTS.md.
