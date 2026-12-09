@@ -1,7 +1,5 @@
 name: Daily SCO listing changes
 on:
-  schedule:
-    - cron: '17 12 * * *'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +36,7 @@ jobs:
             echo 'Configure SCO_REFRESH_SECRET before the first run.' >&2
             exit 1
           fi
+          python -c 'from hygiene_gate import require_real_data; require_real_data()'
           work="$RUNNER_TEMP/sco-refresh"
           mkdir -m 700 "$work"
           cd "$work"

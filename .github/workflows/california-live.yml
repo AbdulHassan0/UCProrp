@@ -1,10 +1,6 @@
 name: California official archive verification
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/california-live.yml'
 permissions:
   contents: read
 concurrency:
@@ -19,6 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check real-data gate before archive access
+        run: python -c 'from hygiene_gate import require_real_data; require_real_data()'
       - name: Download official archive once and validate aggregate
         run: |
           umask 077

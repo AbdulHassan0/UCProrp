@@ -56,6 +56,8 @@ def csv_input(path):
         with path.open(encoding="utf-8-sig",newline="") as f:yield f
     else:raise ValueError("Use official CSV or ZIP")
 def summarize(path,id_column=None,amount_column=None,minimum_group=10):
+    from hygiene_gate import require_real_data
+    require_real_data()
     if type(minimum_group) is not int or minimum_group<10:raise ValueError("Minimum group must be at least ten")
     # IDs are hashed with a temporary random key; no owner columns are stored or returned.
     key=os.urandom(32)
@@ -109,6 +111,8 @@ class NoRedirect(HTTPRedirectHandler):
 @contextmanager
 def official_archive(opener=None):
     """Explicit local run, fixed official URL, no retries or redirect bypass."""
+    from hygiene_gate import require_real_data
+    require_real_data()
     opener=opener or build_opener(NoRedirect())
     req=Request(ARCHIVE,headers={"User-Agent":"RecoveryDesk aggregate analysis/1.0"})
     deadline=time.monotonic()+900

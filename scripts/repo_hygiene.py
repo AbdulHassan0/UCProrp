@@ -206,9 +206,34 @@ def audit_new(base,head):
     print("historical_gate=PENDING_A02_NOT_EVALUATED")
     return int(bool(counts))
 
+def audit_tree(head):
+    if not SHA.fullmatch(head or ""):raise ValueError("Full commit SHA required")
+    counts=collections.Counter()
+    anchored=set()
+    for commit,path,oid in historical_versions([ANCHOR]):
+        if oid:
+            for kind,value,rule in candidates(raw_version(commit,path,oid)):
+                if rule:anchored.add((path,kind,value,rule))
+    for item in git("ls-tree","-r","-z",head).split(b"\0"):
+        if not item:continue
+        meta,path=item.split(b"\t",1);mode,kind,oid=meta.split()
+        counts["files"]+=1
+        if kind!=b"blob" or mode==b"120000":
+            counts["unsupported"]+=1;continue
+        if PRIVATE.search(path) and not ENV_TEMPLATE.search(path):counts["private_path"]+=1
+        raw=git("cat-file","blob",oid.decode())
+        for kind,value,rule in candidates(raw):
+            if rule=="reserved_documentation_domain" or (rule and (path,kind,value,rule) in anchored):continue
+            counts[kind]+=1
+    print("current_tree_files="+str(counts.pop("files",0)))
+    for k in ("email","name","ssn_tin","binary","private_path","unsupported"):
+        print("current_tree_"+k+"_candidates="+str(counts[k]))
+    print("current_tree_unclassified_total="+str(sum(counts.values())))
+    return int(bool(counts))
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("mode",choices=["history","staged","self-test","new"])
+    parser.add_argument("mode",choices=["history","staged","self-test","new","tree"])
     parser.add_argument("--baseline-out")
     parser.add_argument("--base")
     parser.add_argument("--head")
@@ -216,6 +241,7 @@ def main():
     try:
         if args.mode=="self-test":self_test();return 0
         if args.mode=="new":return audit_new(args.base,args.head)
+        if args.mode=="tree":return audit_tree(args.head)
         return audit_history(args.baseline_out) if args.mode=="history" else staged()
     except Exception:
         print("Hygiene scan incomplete; inspect privately.")

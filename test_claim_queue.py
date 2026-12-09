@@ -4,6 +4,9 @@ from pilot_store import PilotStore
 from claim_queue import ClaimQueue
 class ClaimQueueTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        gate_patch=patch('hygiene_gate.require_real_data')
+        gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory()
         self.path=Path(self.tmp.name)/"private.sqlite3"
         self.queue=ClaimQueue(PilotStore(self.path))

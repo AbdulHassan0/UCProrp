@@ -5,6 +5,9 @@ from business_archive_match import scan,validate_roster
 FIELDS=["PROPERTY_ID","PROPERTY_TYPE","CASH_REPORTED","CURRENT_CASH_BALANCE","NO_OF_OWNERS","NUMBER_OF_PENDING_CLAIMS","NUMBER_OF_PAID_CLAIMS","SHARES_REPORTED","OWNER_NAME","OWNER_CITY","OWNER_STATE","OWNER_STREET_1","HOLDER_NAME"]
 class ArchiveMatchTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        gate_patch=patch('hygiene_gate.require_real_data')
+        gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/"archive.zip"
         self.today=datetime.now(timezone.utc).date().isoformat()
     def tearDown(self):self.tmp.cleanup()

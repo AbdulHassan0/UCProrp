@@ -1,0 +1,24 @@
+import unittest,tempfile,json
+from pathlib import Path
+from unittest.mock import patch
+import hygiene_gate
+from business_archive_match import scan
+from california_source import summarize,official_archive
+from sco_refresh import refresh
+from claim_queue import ClaimQueue
+class GateTests(unittest.TestCase):
+    def test_closed_before_file_or_network(self):
+        missing=Path("TEST-nonexistent.zip")
+        for fn in (lambda:scan(missing,[]),lambda:summarize(missing),lambda:refresh(missing,None,missing,b"TEST"),lambda:ClaimQueue.add(None,{})):
+            with self.assertRaisesRegex(ValueError,"Real-data gate CLOSED"):fn()
+        with patch("california_source.build_opener") as opener:
+            with self.assertRaisesRegex(ValueError,"Real-data gate CLOSED"):
+                with official_archive():pass
+            opener.assert_not_called()
+    def test_malformed_missing_or_unapproved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gate=Path(tmp)/"gate.json"
+            with patch.object(hygiene_gate,"GATE",gate):
+                for data in (None,{},{"schema_version":1,"historical_status":"OPEN","a02_recorded":True,"a03_recorded":False,"review_evidence":"TEST review","production_activation":False}):
+                    if data is not None:gate.write_text(json.dumps(data))
+                    with self.assertRaisesRegex(ValueError,"CLOSED"):hygiene_gate.require_real_data()
