@@ -106,7 +106,8 @@ def summarize(path,id_column=None,amount_column=None,minimum_group=10):
         finally:con.close()
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
-def download_and_summarize(id_column=None,amount_column=None,opener=None):
+@contextmanager
+def official_archive(opener=None):
     """Explicit local run, fixed official URL, no retries or redirect bypass."""
     opener=opener or build_opener(NoRedirect())
     req=Request(ARCHIVE,headers={"User-Agent":"RecoveryDesk aggregate analysis/1.0"})
@@ -127,9 +128,13 @@ def download_and_summarize(id_column=None,amount_column=None,opener=None):
                 if size>MAX_DOWNLOAD:raise ValueError("Download exceeds configured limit")
                 out.write(chunk)
             if length and size!=int(length):raise ValueError("Incomplete archive")
+        yield path
+
+def download_and_summarize(id_column=None,amount_column=None,opener=None):
+    with official_archive(opener) as path:
         report=summarize(path,id_column,amount_column)
-        report["download_url"]=ARCHIVE
-        return report
+    report["download_url"]=ARCHIVE
+    return report
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("input",nargs="?",help="Official state CSV or ZIP downloaded locally")
