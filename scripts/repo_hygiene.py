@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-EMAIL = re.compile(rb"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
+EMAIL = re.compile(rb"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?:[A-Za-z0-9-]*[A-Za-z0-9])?")
 RESERVED = re.compile(rb"@(?:example\.(?:com|org|net)|[\w.-]+\.(?:test|invalid|localhost)|test\.example)$", re.I)
 NAME = re.compile(rb"""(?i)(?:['"])?(?:owner_name|ownerName|claimant_name|full_name|first_name|last_name|contact_name|company|owner|claimant)(?:['"])?\s*[:=]\s*['"]([^'"\r\n]{2,160})['"]""")
 TEST = re.compile(rb"\b(?:TEST|synthetic|fictional|example|placeholder|redacted|unknown)\b", re.I)

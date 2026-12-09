@@ -25,3 +25,5 @@ Original tree e6a03e7. No values or hashes emitted. Every occurrence is a fixtur
 | test_research_review.py | 36 | email | negative personal mailbox control |
 | test_work_desk.py | 95 | email | legacy exclusion fixture |
 Numbered TEST Owner names and reserved documentation domains only. Negative mailbox and nonconforming name/domain tests retained. Existing historical baseline remains pending; no candidate values copied to this report.
+
+First new detector test exposed a reserved-domain prefix false clearance on a hyphenated suffix. Expanded host matching to include hyphenated TLD tail; no new email exemptions. Retest required.
