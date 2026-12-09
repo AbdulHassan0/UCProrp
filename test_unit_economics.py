@@ -42,3 +42,13 @@ class TestUnitEconomics(unittest.TestCase):
         self.assertEqual(D(a["expected_cost_cents_unrounded"]),cost)
         self.assertEqual((a["expected_fee_cents"],a["cost_per_screened_group_cents"],a["net_ev_cents"]),(683,389,294))
         self.assertEqual(D(250000)*D(".10")*D(".30")*D(".20")*D(".70"),D(1050))
+
+    def test_attempt_cost_not_success_weighted(self):
+        a=scenario("small_business",250000,".30",2880,100,channel_allowed=True,channel="postal_business")
+        self.assertEqual(Decimal(a["expected_outreach_cost_cents_unrounded"]),Decimal("62.1"))
+        self.assertEqual(a["outreach_cost_per_attempt_cents"],207)
+        self.assertEqual(a["outreach_cost_basis"],"attempt")
+        self.assertEqual(a["expected_fee_cents"],683)
+        self.assertEqual(a["cost_per_screened_group_cents"],427)
+        self.assertEqual(scenario("small_business",250000,".30",2880,100,channel_allowed=False,channel="postal_business")["expected_outreach_cost_cents_unrounded"],"0")
+        with self.assertRaises(ValueError):scenario("individual",250000,".30",2880,100,channel_allowed=True,channel="postal_business")

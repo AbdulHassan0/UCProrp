@@ -68,5 +68,37 @@
     "securities_approved": "0.50",
     "unknown_report_approved": "0.80"
   },
-  "distribution": "Rank eligible owner groups by EV (descending), v2 max as secondary, then opaque group ID. 10 nearly equal ordinal tiers; excluded groups score null; exact ties may span tiers and are flagged."
+  "distribution": "Rank eligible owner groups by EV (descending), v2 max as secondary, then opaque group ID. 10 nearly equal ordinal tiers; excluded groups score null; exact ties may span tiers and are flagged.",
+  "outreach_channels": {
+    "source": "ASSUMPTION — 2026-12-09 planning only; no approved outreach channel. One attempted contact per matched eligible group, labor/material estimates not measured.",
+    "legacy": {
+      "basis": "successful_contact",
+      "approved": false,
+      "description": "Phase 2 regression; segment-specific outreach_cents"
+    },
+    "consented_email": {
+      "basis": "attempt",
+      "cost_cents": 132,
+      "approved": false,
+      "description": "$1.25 assumed labor + $0.07 mailbox allocation at 100 consented attempts/month; excludes domain"
+    },
+    "postal_business": {
+      "basis": "attempt",
+      "cost_cents": 207,
+      "approved": false,
+      "description": "$0.82 USPS 1 oz + $0.25 assumed materials + $1.00 labor"
+    },
+    "own_domain": {
+      "basis": "attempt",
+      "cost_cents": 154,
+      "approved": false,
+      "description": "$1.25 labor + $0.29 illustrative infrastructure allocation at 100 attempts; not a hosting quote or permission"
+    },
+    "ses_consented": {
+      "basis": "attempt",
+      "cost_cents": 126,
+      "approved": false,
+      "description": "$1.25 labor + conservative $0.01 allocated delivery; actual usage pricing separately documented"
+    }
+  }
 }
