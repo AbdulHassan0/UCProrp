@@ -49,8 +49,19 @@ def run(root,out):
                 page.locator("[data-decision=rejected]").click();expect(page.locator("#reviewTitle")).to_contain_text("rejected")
                 snap("after","2-review")
                 page.locator("#nav button[data-route=leads]").click();page.locator("#clearFilters").click();page.locator("#leadRows button").first.click()
-                old=page.locator("#caseTitle").inner_text();page.locator("#caseTitle").click();page.keyboard.press("j");assert page.locator("#caseTitle").inner_text()!=old;page.keyboard.press("k");expect(page.locator("#caseTitle")).to_have_text(old)
+                old=page.locator("#caseTitle").inner_text();page.locator("#caseTitle").click();page.evaluate("document.activeElement.blur()");page.keyboard.press("j");assert page.locator("#caseTitle").inner_text()!=old;page.keyboard.press("k");expect(page.locator("#caseTitle")).to_have_text(old)
                 page.keyboard.press("r");expect(page.locator("#review")).to_be_visible()
+                # Find an eligible pending draft by the verified contact filter.
+                page.locator("#nav button[data-route=leads]").click()
+                page.locator("#contactFilter").select_option("verified")
+                page.locator("#leadRows button").first.click()
+                expect(page.locator("#approve")).to_be_enabled()
+                page.once("dialog",lambda dialog:dialog.accept())
+                page.locator("#caseTitle").click();page.evaluate("document.activeElement.blur()")
+                page.keyboard.press("a")
+                expect(page.locator("#draftState")).to_contain_text("approved TEST")
+                expect(page.locator("#approve")).to_be_disabled()
+                page.locator("#nav button[data-route=leads]").click();page.locator("#clearFilters").click()
                 page.locator("#nav button[data-route=today]").click();page.locator("#theme").click();expect(page.locator("html")).to_have_attribute("data-theme","dark");snap("after","3-ui-dark");page.locator("#theme").click();snap("after","3-ui")
                 page.locator("#nav button[data-route=score]").click();expect(page.locator("#score")).to_contain_text("v3");expect(page.locator("#score a")).to_have_attribute("href",__import__("re").compile("SCORING.md$"));snap("after","1-method")
                 page.locator("#nav button[data-route=explorer]").click();expect(page.locator("#bands tr")).to_have_count(8);page.locator("#floor").fill("500");expect(page.locator("#bounds")).to_contain_text("3,360,229")
@@ -60,6 +71,9 @@ def run(root,out):
                 for route in ("today","leads","case","review","score","explorer","pipeline","compliance","settings"):
                     page.locator("#nav button[data-route="+route+"]").click();expect(page.locator("#"+route)).to_be_visible();expect(page.locator(".banner")).to_contain_text(BANNER);expect(page.locator(".banner")).to_contain_text(MODEL);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Horizontal page overflow"
                 assert not denied and not errors,"Unexpected browser request or JS error"
+                failed=ctx.new_page()
+                failed.route("**/after/phase2/data.js",lambda route:route.abort())
+                failed.goto(after);expect(failed.locator("#error")).to_be_visible();failed.close()
                 print("Sprint 5 "+label+": before/after screenshots, scoring filters/sliders, evidence review, dark/keyboard, explorer bounds, nine routes and zero unexpected requests passed")
                 ctx.close()
     finally:server.shutdown();server.server_close()
