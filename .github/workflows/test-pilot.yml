@@ -33,6 +33,26 @@ jobs:
           name: TEST-claim-assistant-screenshots
           path: ui-review/*-assistant-*.png
           if-no-files-found: ignore
+      - name: Build and scan static TEST preview
+        run: python phase2_demo_build.py --output "$RUNNER_TEMP/phase2-preview/phase2"
+      - name: Gitleaks static TEST bundle (blocking)
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1
+          docker run --rm --network none -v "$RUNNER_TEMP/phase2-preview/phase2:/bundle:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 dir /bundle --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+          echo 'TEST preview Gitleaks: no candidates detected'
+      - name: Verify static preview desktop and mobile
+        run: python phase2_demo_browser.py --site "$RUNNER_TEMP/phase2-preview/phase2" --screenshots "$RUNNER_TEMP/phase2-screenshots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-phase2-static-preview
+          path: ${{ runner.temp }}/phase2-preview/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-phase2-static-screenshots
+          path: ${{ runner.temp }}/phase2-screenshots/
+          if-no-files-found: error
       - name: Aggregate TEST EV simulation
         run: python test_ev_simulation.py
       - name: TEST screening floors
