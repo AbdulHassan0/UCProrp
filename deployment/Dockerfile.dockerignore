@@ -2,6 +2,8 @@
 !/*.py
 !/*.html
 !/*.css
+!/phase2.js
+!/TEST-ev-config.json
 !/california-readiness.json
 !/california-readiness-v2.json
 !/california-investigator-agreement.md
