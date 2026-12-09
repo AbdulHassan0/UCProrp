@@ -3,10 +3,11 @@ on:
   push:
     branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4, procovery-ci-triage]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main, procovery-gate-0, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4]
   workflow_dispatch:
 concurrency:
-  group: hygiene-${{ github.head_ref || github.ref_name }}
+  group: hygiene-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 permissions:
   contents: read
