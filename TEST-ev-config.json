@@ -1,0 +1,72 @@
+{
+  "schema_version": "ca-owner-ev-v3",
+  "mode": "TEST",
+  "fee_rate": "0.10",
+  "max_snapshot_age_days": 30,
+  "source": "ASSUMPTION — owner brief fee ceiling and uncalibrated planning inputs, 2026-12-09; no observed outcome estimates",
+  "segments": {
+    "small_business": {
+      "contact": "0.65",
+      "response": "0.20",
+      "approved": "0.70",
+      "research_cents": 250,
+      "outreach_cents": 125,
+      "support_cents": 2200
+    },
+    "individual": {
+      "contact": "0.20",
+      "response": "0.25",
+      "approved": "0.65",
+      "research_cents": 200,
+      "outreach_cents": 100,
+      "support_cents": 2200
+    },
+    "large_business": {
+      "contact": "0.35",
+      "response": "0.12",
+      "approved": "0.75",
+      "research_cents": 400,
+      "outreach_cents": 150,
+      "support_cents": 2500
+    },
+    "estate": {
+      "contact": "0.10",
+      "response": "0.15",
+      "approved": "0.25",
+      "research_cents": 700,
+      "outreach_cents": 150,
+      "support_cents": 4000
+    },
+    "unknown": {
+      "contact": "0.00",
+      "response": "0.00",
+      "approved": "0.00",
+      "research_cents": 350,
+      "outreach_cents": 0,
+      "support_cents": 0
+    },
+    "institutional": {
+      "contact": "0.00",
+      "response": "0.00",
+      "approved": "0.00",
+      "research_cents": 0,
+      "outreach_cents": 0,
+      "support_cents": 0
+    }
+  },
+  "multipliers": {
+    "suspended_approved": "0.45",
+    "dissolved_approved": "0.25",
+    "merged_approved": "0.40",
+    "unknown_status_approved": "0.40",
+    "weak_address_contact": "0.65",
+    "unknown_holder_approved": "0.80",
+    "old_report_approved": "0.80",
+    "old_report_days": 1825,
+    "multiple_owner_approved": "0.65",
+    "non_direct_type_approved": "0.75",
+    "securities_approved": "0.50",
+    "unknown_report_approved": "0.80"
+  },
+  "distribution": "Rank eligible owner groups by EV (descending), v2 max as secondary, then opaque group ID. 10 nearly equal ordinal tiers; excluded groups score null; exact ties may span tiers and are flagged."
+}
