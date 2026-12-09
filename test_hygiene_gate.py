@@ -31,3 +31,11 @@ class GateTests(unittest.TestCase):
                 hygiene_gate.require_real_data()
                 with self.assertRaisesRegex(ValueError,"Real operational features disabled"):
                     hygiene_gate.require_operational_data()
+
+    def test_operational_entrypoints_closed_before_access(self):
+        from owner_intake import OwnerIntake
+        from california_reports import CaliforniaReports
+        from research_review import ResearchReview
+        from contact_discovery import fetch
+        for fn in (lambda:OwnerIntake.add(None,None,None,None,None,None,None),lambda:CaliforniaReports.ingest(None,{}),lambda:ResearchReview.ingest(None,{}),lambda:fetch("https://example.org/")):
+            with self.assertRaisesRegex(ValueError,"Real-data gate CLOSED"):fn()
