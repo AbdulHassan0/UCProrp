@@ -22,3 +22,6 @@ A-01 DEFER / not approved for action. A-02 PENDING; no recorded spot-check. No v
 
 ## Phase 2 A0 — independent owner-type benchmark
 PENDING: green hygiene CI and owner A-02 recorded before real archive access. Then 200 independently labeled rows in a private environment, agent-labeled, with 20-row human spot-check; no real personal data in repo/logs/prompts. No inferred sizes. Cross-tab and per-segment cap remain unverified.
+
+## Phase 2 B — sanctioned entity source and benchmark
+PENDING: attorney/source review of SOS bizfile prohibited uses and filing-data terms; determine sanctioned bulk-order scope, cost and permissions before any order or signup. No interactive automated access. Real benchmark only after hygiene gate and A-02; 100 independent business labels and 20-row private spot-check. Sender identity, postal address and working opt-out require separate production approval. No delivery enabled.
