@@ -1,27 +1,27 @@
-# BRIEFING — 2026-12-09 | Phase 2
-Branch procovery-phase2; base procovery-autonomous. PRODUCTION_ACTIVATION=false. A-01 DEFER; A-02 PENDING (unfilled owner decision placeholders). No spend, signup, outreach, real archive access, merge, secret setting or visibility changes.
+# BRIEFING — 2026-12-09 | Phase 3
+Branch procovery-phase3, based on Phase 2. PRODUCTION_ACTIVATION=false. No spend/signup, outreach, bulk request, archive access, secret changes, visibility change or merge. A-01 deferred, A-02 pending.
 
-## What changed and evidence
-| Item | State | Evidence |
-|---|---|---|
-| 0 Hygiene | BLOCKED | 238 commits / 314 path/blob versions; 118 email, 135 name candidates, 89 recognized, 164 unclassified; 0 SSN/TIN, 0 Gitleaks; native TEST hook passed. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48281612826) |
-| A0 Existing scores | Aggregate audit + TEST regression passed; real benchmark blocked | SCORING.md; [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48278811085) |
-| A EV v3 | TEST code/backtest passed | 1800 groups, 1440 eligible, 360 blocked, 144/tier; top1000 overlap 735, mean absolute rank shift 387.12, top100 nonnegative; [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48279493537), [backtest](https://github.com/AbdulHassan0/UCProrp/actions/runs/48280425076/job/148221204146) |
-| B Contact | TEST evidence pipeline/benchmark harness passed; real labels blocked | CONTACT-PIPELINE.md; [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48279802185) |
-| C UI | Browser/unit/scale green; Compose smoke STOP | [236 tests and browser](https://github.com/AbdulHassan0/UCProrp/actions/runs/48281612709/job/148225394899); [3.4M-row scale](https://github.com/AbdulHassan0/UCProrp/actions/runs/48281503918/job/148225005821) seven filters, five pages each, max 0.59 ms measured SQL pagination only on that runner; [failed stack after correction](https://github.com/AbdulHassan0/UCProrp/actions/runs/48280887804/job/148222831000). Latest stack at reporting: completed/failure. |
-| 5 Costs | Proposal only | COSTS.md, dated provider sources; local $0 recommended, DO base $28.80 with weekly backups; consent-only email subject to terms/approval |
-| 6 Restore | Full TEST state restore passed | [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48281503918/job/148225005628): 15 operator tables/3615 rows, 3 ledger tables/6 rows, 2 encrypted docs, 1800 groups; wrong/missing keys refused, restored auth verified |
-| 7 Economics | TEST model + 3 tests passed | UNIT-ECONOMICS.md; [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48281612709/job/148225394899); 36 assumed scenarios, shared v3 parameters, break-even conditional approval and cost per screened group |
+## Work and evidence
+| Item | Result |
+|---|---|
+| 1 Economics | 6e32d5b exposes contact given match, exact expected cost/fee and independent hand test. $2,500 x 10% x 30% x 65% x 20% x 70% = $6.825 -> $6.83. Cost $3.88975 -> $3.89; EV $2.93525 -> $2.94. $10.50 omits conditional contact. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304) |
+| 2 Stack | 827d0a4: last pass eb5364b, first fail 206a5fa (adjacent observed commits); JS and TEST config excluded by Docker context. Fixed explicit allowlist and smoke checks. [Stack green](https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304/job/148232158112), [final stack green](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385752). |
+| 3 Hygiene | cc86e5e: scope explanation, unchanged gate extended. Latest 247 reachable commits / 343 path/blob versions, 118 email + 135 name = 253, 89 recognized and 164 residual; no SSN/TIN or Gitleaks candidates; native hook passed. [Audit red](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489404). |
+| 4 Channels | b4ae438: AUP, own-domain and postal research with dated URLs, no cleared cold-email provider. TEST config includes attempt-based costs; legacy regression unchanged. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48283915987). |
+| 5 Floors | ca25114: low/base/high ASSUMPTION grid, exact cent ceiling. Small business $6,821/$1,563.01/$689.05; individual $14,966.35/$3,091.29/$1,196.11 (consent); large business $28,287.46/$5,528.05/$1,971.03. Excluded segments null. [CI, 240 tests](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284055582/job/148233887806). |
+| 6 SOS | 7af2823: SOS-BULK-REQUEST.md information-only draft and permissions questions; not sent. |
+| 7 Readiness | f007160: REAL-DATA-READINESS.md private run order, 200-label classifier protocol, v2/v3 comparison, aggregate evidence schema; no archive action. |
+| 8 Raw EV | 2c0f8f8: replace decile assertion with raw EV spread, ties, and +/-20% conditional probability stability. [Final test job](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385254): 242 tests OK; browser passed. 1,440 eligible, 360 blocked, 1,440 unique raw EV, 172 groups in rounded-cent ties, 66 negative and 1,374 positive. Raw EV median $32.50, p10 $3.75, p90 $116.56; 18 scenarios top100 overlap 100/100, ordinal Spearman .99334–.99700, mean absolute rank shift 23.47–37.89, sign flips 1–12. Synthetic only. [Final restore](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385657) and [scale](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235386198) jobs green. |
+ 
+## Still unverified / decisions
+1. Actual observed probabilities, cost and fee collection; old conditional-cost model retained for regression. New channel costs are assumptions per attempt and modeled separately.
+2. Root-cause bracket from historical CI and source inspection, not a fresh interactive git bisect; confirmed repaired TEST installation only, not hosted operation.
+3. Like-for-like historical count bridge not calculated; identities not confirmed, unreachable objects not certified; 164 residual occurrences still need private review, green hygiene and recorded A-02.
+4. Actual permitted sending and data use, counsel/provider approval, postage/response, sender identity, domain, budgets and legal review; proposed channels remain unapproved.
+5. Floors hypothetical, not operational filters; no real costs/probabilities. Archive floors are lower bounds; no securities imputation.
+6. SOS routing, source-specific terms, data format, permission, price and minimal schema; owner approval before sending, separate approval before order/access.
+7. Real-feature adapter, authorized private runtime, snapshot and independently labeled benchmarks not performed; no real archive access or automatic activation. Evidence outputs defined, no invented metrics.
+8. Raw EV stability only TEST, one probability at a time (not fee/cost perturbation); cents ranking retained for UI compatibility. Top-100 overlap alone not validation. Real calibration and acceptable stability tolerance unknown.
 
-## Still unverified, per item
-0: owner classification/spot-check, green gate, unreachable objects and any confirmed personal data. Baseline only recognizes explicit rules at anchor; residual values not emitted.
-A0: independent 200-row classifier benchmark, cross-tabs by segment/amount/score, per-segment fee cap, exact snapshot date and row-level lineage. Existing v1/v2 aggregate reports have snapshot_date=null; 3,364,790 unique v1, 3,364,769 scored v2; 2,697,691 versus 1,173,694 tier 10. Both readiness versions ignore positive cash magnitude; owner size separately verified. 
-A: real ranking, actual owner-group dedup, model calibration and observed outcomes; TEST rank deciles are not probabilities. Backtest small business 12/720 negative EV, individual 17/360, large business 37/360, estate 360/360 blocked; only estate segment total negative EV.
-B: actual sanctioned bulk availability/permission, real 100-row 60/40 benchmark, human spot check; retry timestamp is not a live schedule. No personal contact enrichment or delivery.
-C: complete private Compose stack smoke, hosted/concurrent performance, full accessibility audit, real-data UI and production approval controls. Scale is synthetic SQL query time, not end-to-end latency. Private UI route /phase2; public Pages not modified/deployed.
-5: taxes, overage, encrypted offsite storage, actual sizing, provider consent/terms, sender identity, DPA and spend. No provision.
-6: actual host restore, full installation smoke, recovery objectives, independent offsite backup and escrow.
-7: real owner-value distribution and match rate, actual conversion/cost, observed collection and revenue. Scenario only; $28.80 illustrative monthly fixed, 100 screened groups assumed.
-
-## Blockers and approvals
-A-01 DEFER, A-02 PENDING. Resolve 164 residual occurrences privately, record owner spot-check and green CI before touching real archive. Current residuals include 110 name matches in index.html and 18 email matches in browser_check.py; counts are not identities. See redacted file/type CI output. No confirmed leak; no history rewrite or rotation. C smoke repeated red after packaging fix; stop deployment and require isolated diagnostic review. Attorney/source permission for SOS access and B2B compliance; private human checks for 200- and 100-row benchmarks; explicit spend, domain/provider consent, encrypted backup/escrow and host approval. No production activation. See APPROVALS.md. This report-only commit skips duplicate CI; links above identify tested implementation commits.
+## Approvals / blockers
+Hygiene remains red by design; A-01/A-02 unchanged, classify residuals privately and record spot-check before real archive. Attorney/source permission, unsent SOS request, channel/budget/sender/opt-out decisions, minimized private runtime, real label reviews, encrypted storage and actual host approval remain pending. Previous private-stack diagnostic blocker resolved for TEST CI only. No production activation. Final record-only commit skips redundant CI; evidence refers to tested code commit.

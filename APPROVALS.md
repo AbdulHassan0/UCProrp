@@ -43,3 +43,6 @@ Review and approve the unsent SOS-BULK-REQUEST.md information-only draft, recipi
 
 ## Phase 3 real-data release checklist — PENDING
 Approve secure private runtime, lawful/sanctioned source access and minimized schema, independent owner-type size criterion, private real-feature adapter review and separate aggregate-only publication review after A-02 + green hygiene. No automatic archive run and no operational activation. Read REAL-DATA-READINESS.md; all actual benchmarks remain null.
+
+## Phase 3 deployment disposition — 2026-12-09
+Supersedes Phase 2 private-stack diagnostic STOP: TEST stack is now green after explicit Docker build-context allowlist correction. Verified first at https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304/job/148232158112 and again at https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385752. No real installation/hosting/activation authorized. All other pending approvals (hygiene, data permissions, outreach, budget, counsel, real benchmarks) remain pending.
