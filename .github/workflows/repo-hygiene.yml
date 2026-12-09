@@ -1,7 +1,7 @@
 name: Redacted repository hygiene
 on:
   push:
-    branches: [main, procovery-autonomous, procovery-phase2]
+    branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3]
   pull_request:
     branches: [main]
   workflow_dispatch:

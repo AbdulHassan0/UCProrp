@@ -34,3 +34,15 @@ PENDING: remain local until owner approves. Proposed DigitalOcean US 4 GiB + wee
 - C deployment STOP: private-stack smoke remained failing after JS packaging correction in https://github.com/AbdulHassan0/UCProrp/actions/runs/48280887804. Repeated failing smoke runs; do not deploy or certify full installation; require isolated diagnostic review before retrying this item. Browser/unit and scale results are separately green. Latest stack job at reporting: completed/failure. No new deployment authorized.
 - Item 6: actual host cutover, encrypted offsite storage, escrow, key rotation and disaster recovery exercise remain pending separate owner approval. TEST restore alone is not production certification.
 - Item 7: observed match rate and owner-group value distribution remain null; no archive access until hygiene green and A-02 recorded. Replace assumptions only with private independently reviewed aggregate measurements.
+
+## Phase 3 channel decision — PENDING
+No B2B prospect email provider cleared. Consider legally reviewed business postal letter or separately consented role-mailbox messaging; confirm policy, lawful data use, free direct claim disclosure, publication/possession, identity, opt-out, approved budget and sender/address before any pilot. Proposed internal ceiling zero now; conditional manually reviewed pilot 5/day, 25/week, one per owner group, only if explicitly approved. No setup or sending. Cost assumptions and alternatives in OUTREACH-CHANNELS.md. Do not switch provider to evade policies.
+
+## Phase 3 SOS request — PENDING
+Review and approve the unsent SOS-BULK-REQUEST.md information-only draft, recipient routing, sender identity and counsel review. No contact authorized; no bulk order, account, payment or receipt of data. Written permission and minimal entity-only dataset plus separate approval required before real processing. No implication that a government response constitutes legal advice.
+
+## Phase 3 real-data release checklist — PENDING
+Approve secure private runtime, lawful/sanctioned source access and minimized schema, independent owner-type size criterion, private real-feature adapter review and separate aggregate-only publication review after A-02 + green hygiene. No automatic archive run and no operational activation. Read REAL-DATA-READINESS.md; all actual benchmarks remain null.
+
+## Phase 3 deployment disposition — 2026-12-09
+Supersedes Phase 2 private-stack diagnostic STOP: TEST stack is now green after explicit Docker build-context allowlist correction. Verified first at https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304/job/148232158112 and again at https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385752. No real installation/hosting/activation authorized. All other pending approvals (hygiene, data permissions, outreach, budget, counsel, real benchmarks) remain pending.

@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from collections import Counter
 import json, random, sqlite3, copy, argparse
-from recovery_score_v3 import Property, cfg_load,rank_properties,aggregate_report,OutcomeStore,dec
+from recovery_score_v3 import Property, cfg_load,rank_properties,aggregate_report,OutcomeStore,dec,raw_ev_report,rank_stability
 AS_OF=date(2026,12,9)
 def fixture(i):
     segment=("small_business","small_business","individual","large_business","estate")[i%5]
@@ -17,15 +17,14 @@ def fixtures(n=1800):
     return [fixture(i) for i in range(n)]
 def report():
     cfg=cfg_load();rows=fixtures();ranked=rank_properties(rows,cfg,AS_OF);r=aggregate_report(ranked)
-    base={x["owner_group_id"] for x in ranked if x["rank"] and x["rank"]<=100}
+    r["raw_ev"]=raw_ev_report(ranked)
     sensitivity={}
     for segment in ("small_business","individual","large_business"):
         for parameter in ("contact","response","approved"):
-            for multiplier in ("0.5","1.5"):
+            for multiplier in ("0.8","1.2"):
                 c=copy.deepcopy(cfg);old=dec(c["segments"][segment][parameter]);c["segments"][segment][parameter]=str(min(Decimal(1),old*dec(multiplier)))
                 rr=rank_properties(rows,c,AS_OF)
-                top={x["owner_group_id"] for x in rr if x["rank"] and x["rank"]<=100}
-                sensitivity[segment+"_"+parameter+"_"+multiplier]={"top100_overlap":len(top&base),"total_ev_cents":sum(x["ev_cents"] for x in rr)}
+                sensitivity[segment+"_"+parameter+"_"+multiplier]={**rank_stability(ranked,rr),"raw_ev":raw_ev_report(rr),"total_ev_cents":sum(x["ev_cents"] for x in rr)}
     rng=random.Random(20261209)
     with sqlite3.connect(":memory:") as db:
         outcomes=OutcomeStore(db)

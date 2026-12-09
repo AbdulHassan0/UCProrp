@@ -18,6 +18,8 @@ jobs:
       - run: python phase2_browser.py
       - name: Aggregate TEST EV simulation
         run: python test_ev_simulation.py
+      - name: TEST screening floors
+        run: python screening_floors.py
   private-restore:
     runs-on: ubuntu-latest
     services:
