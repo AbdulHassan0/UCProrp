@@ -1,3 +1,4 @@
+import mailbox
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,9 @@ class TESTCaliforniaPipeline(unittest.TestCase):
                 events.append((step, data))
             counts = run_test_case(database, capture)
             self.assertEqual(run_test_case(database, capture), counts)
+            outbox=mailbox.Maildir(Path(directory)/"TEST-private-ledger"/"TEST-delivery",create=False)
+            self.assertEqual(len(outbox),1)
+            self.assertEqual(next(iter(outbox.values()))["Subject"],"TEST requested information")
         self.assertEqual(len({data["idempotency_key"] for _, data in events}), 4)
         self.assertEqual(counts["completed"], 1)
         self.assertEqual([step for step,_ in events], ["outreach","agreement","claim_submission","invoice"])

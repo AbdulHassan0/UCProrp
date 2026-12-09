@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from private_ledger import PrivateLedger
+from sandbox_provider import SandboxProvider
 from claim_queue import ClaimQueue
 from pilot_engine import extract_contacts, match_website
 from pilot_store import PilotStore
@@ -18,6 +19,8 @@ def run_test_case(database, record):
 
     def record_once(step, payload):
         def deliver(idempotency_key):
+            if step == "outreach":
+                SandboxProvider(ledger).capture(idempotency_key,payload["to"],"TEST "+payload["body"])
             record(step, {**payload, "idempotency_key": idempotency_key})
         ledger.dispatch(identity["case_key"], step, payload, deliver, mode="test")
 

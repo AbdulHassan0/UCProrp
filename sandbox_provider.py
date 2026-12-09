@@ -22,24 +22,35 @@ class SandboxProvider:
             """)
 
     def send(self, case, recipient, body):
+        return self.ledger.dispatch(
+            case,"outreach",{"to":recipient,"body":body},
+            lambda key: self.capture(key,recipient,body),mode="sandbox"
+        )
+
+    def capture(self, key, recipient, body):
+        if not re.fullmatch(r"[a-f0-9]{64}",key):
+            raise ValueError("A ledger idempotency key is required")
         recipient = recipient.strip().lower()
         if not re.fullmatch(r"[a-z0-9._-]+@test-[a-z0-9-]+\.example", recipient) or not body.startswith("TEST "):
             raise ValueError("TEST mailbox and TEST content required")
 
-        def deliver(key):
-            with sqlite3.connect(self.db) as c:
-                c.execute("BEGIN IMMEDIATE")
-                if c.execute("SELECT 1 FROM suppression WHERE recipient=?", (recipient,)).fetchone():
-                    raise ValueError("Recipient suppressed")
-                message = EmailMessage()
-                message["Subject"] = "TEST requested information"
-                message["From"] = "review@test-procovery.example"
-                message["To"] = recipient
-                message["Message-ID"] = f"<{key}@test-procovery.example>"
-                message.set_content(body)
-                self.outbox.add(message)
-                c.execute("INSERT INTO sent VALUES(?,?)", (message["Message-ID"], recipient))
-        return self.ledger.dispatch(case,"outreach",{"to":recipient,"body":body},deliver,mode="sandbox")
+        with sqlite3.connect(self.db) as c:
+            c.execute("BEGIN IMMEDIATE")
+            if c.execute("SELECT 1 FROM suppression WHERE recipient=?", (recipient,)).fetchone():
+                raise ValueError("Recipient suppressed")
+            message = EmailMessage()
+            message["Subject"] = "TEST requested information"
+            message["From"] = "review@test-procovery.example"
+            message["To"] = recipient
+            message["Message-ID"] = f"<{key}@test-procovery.example>"
+            message.set_content(body)
+            prior = c.execute("SELECT recipient FROM sent WHERE message=?", (message["Message-ID"],)).fetchone()
+            if prior is not None:
+                if prior[0] != recipient:
+                    raise ValueError("Conflicting TEST recipient")
+                return
+            self.outbox.add(message)
+            c.execute("INSERT INTO sent VALUES(?,?)", (message["Message-ID"], recipient))
 
     def sync(self):
         for entry in self.inbox.iterkeys():
