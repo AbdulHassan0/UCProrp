@@ -37,3 +37,6 @@ PENDING: remain local until owner approves. Proposed DigitalOcean US 4 GiB + wee
 
 ## Phase 3 channel decision — PENDING
 No B2B prospect email provider cleared. Consider legally reviewed business postal letter or separately consented role-mailbox messaging; confirm policy, lawful data use, free direct claim disclosure, publication/possession, identity, opt-out, approved budget and sender/address before any pilot. Proposed internal ceiling zero now; conditional manually reviewed pilot 5/day, 25/week, one per owner group, only if explicitly approved. No setup or sending. Cost assumptions and alternatives in OUTREACH-CHANNELS.md. Do not switch provider to evade policies.
+
+## Phase 3 SOS request — PENDING
+Review and approve the unsent SOS-BULK-REQUEST.md information-only draft, recipient routing, sender identity and counsel review. No contact authorized; no bulk order, account, payment or receipt of data. Written permission and minimal entity-only dataset plus separate approval required before real processing. No implication that a government response constitutes legal advice.
