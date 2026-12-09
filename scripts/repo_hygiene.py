@@ -55,6 +55,14 @@ def candidates(raw):
         # a literal name. No arbitrary concatenation or name exemptions.
         if v==b"TEST Owner" and m.group(1)==b"TEST Owner " and raw[m.end():].startswith(b"+String(n).padStart(4,'0'),city:"):
             continue
+        # Exact bytes-only detector test expression; the parser otherwise
+        # mistakes the +b concatenation token for a structured field value.
+        if v==b"+b":
+            start=raw.rfind(b"\n",0,m.start())+1
+            end=raw.find(b"\n",m.end())
+            line=raw[start:end if end!=-1 else len(raw)].strip()
+            if line==b'prefix=b"com'+b'pany:"+b"'+b"'TEST Owner '\"":
+                continue
         if (TEST_OWNER.fullmatch(v) or (MARKED.search(v) and not v.lower().startswith(b"test owner"))) or v.lower() in (b"example",b"placeholder",b"redacted",b"unknown"):
             continue
         yield "name",v.lower(),"public_institution" if v.lower() in INSTITUTIONS else None

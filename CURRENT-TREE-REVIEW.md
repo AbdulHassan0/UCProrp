@@ -27,3 +27,5 @@ Original tree e6a03e7. No values or hashes emitted. Every occurrence is a fixtur
 Numbered TEST Owner names and reserved documentation domains only. Negative mailbox and nonconforming name/domain tests retained. Existing historical baseline remains pending; no candidate values copied to this report.
 
 First new detector test exposed a reserved-domain prefix false clearance on a hyphenated suffix. Expanded host matching to include hyphenated TLD tail; no new email exemptions. Retest required.
+
+Intermediate tree reached zero unresolved on 98fd104. A subsequent detector-test concatenation was itself flagged as a name-shaped code token. The scanner recognizes only the exact generated fixture expression and the exact bytes-only detector test construction, with negative controls for modified expressions. No exemption for a file, a name, or a real address. Final scan evidence is required.

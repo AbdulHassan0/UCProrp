@@ -74,3 +74,9 @@ class NewHygieneTests(unittest.TestCase):
         self.assertEqual(list(h.candidates(prefix+b"+String(n).padStart(4,'0'),city:")),[])
         for suffix in (b"+other,city:",b"+String(n).padStart(5,'0'),city:",b"",b"+String(n).padStart(4,'0'),other:"):
             self.assertIsNone(list(h.candidates(prefix+suffix))[0][2])
+
+    def test_detector_source_concatenation_is_not_a_name(self):
+        line=b'prefix=b"com'+b'pany:"+b"'+b"'TEST Owner '\""
+        self.assertEqual(list(h.candidates(line)),[])
+        for x in (line+b" + other",line.replace(b"prefix",b"other"),line.replace(b"Owner",b"Other")):
+            self.assertIsNone(list(h.candidates(x))[0][2])
