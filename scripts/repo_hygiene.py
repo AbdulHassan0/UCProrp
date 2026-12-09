@@ -44,7 +44,7 @@ def safe_path(p):
 def candidates(raw):
     for m in EMAIL.finditer(raw):
         v=m.group().lower()
-        if RESERVED.search(v) or re.search(rb"@(?:[\\w.-]+\\.example|[\\w.-]+\\.example\\.(?:com|org|net))$",v):
+        if RESERVED.search(v) or re.search(rb"@(?:[\w.-]+\.example|[\w.-]+\.example\.(?:com|org|net))$",v):
             yield "email",v,"reserved_documentation_domain"
             continue
         yield "email", v, "github_noreply" if BOT.fullmatch(v) else None
@@ -141,13 +141,14 @@ def staged():
 
 def self_test():
     assert list(candidates(b"TEST@"+b"example.com"))[0][2]=="reserved_documentation_domain"
+    assert list(candidates(b"TEST@"+b"fixture.example"))[0][2]=="reserved_documentation_domain"
     assert list(candidates(b"TEST@"+b"users.noreply.github.com"))[0][2]=="github_noreply"
     assert list(candidates(b'owner_'+b'name: "SCO"'))[0][2]=="public_institution"
     assert not list(candidates(b'owner_'+b'name: "TEST OWNER"'))
     assert list(candidates(b'owner_'+b'name: "UNCLASSIFIED"'))[0][2] is None
     assert list(candidates(b"123"+b"-45-"+b"6789"))[0][0]=="ssn_tin"
     assert entry("name",b"sco",b"[staged]","TEST","public_institution")["hash"] != "sco"
-    print("TEST classifier self-check passed (7 assertions)")
+    print("TEST classifier self-check passed (8 assertions)")
 
 def main():
     parser=argparse.ArgumentParser()
