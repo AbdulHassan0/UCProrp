@@ -15,6 +15,9 @@ jobs:
       - run: python -m unittest discover -v
       - run: python -m pip install playwright
       - run: python dashboard_browser.py
+      - run: python phase2_browser.py
+      - name: Aggregate TEST EV simulation
+        run: python test_ev_simulation.py
   private-restore:
     runs-on: ubuntu-latest
     services:
