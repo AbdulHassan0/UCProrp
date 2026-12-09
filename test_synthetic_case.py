@@ -9,7 +9,12 @@ class TESTCaliforniaPipeline(unittest.TestCase):
     def test_TEST_listing_to_paid_invoice(self):
         events = []
         with tempfile.TemporaryDirectory() as directory:
-            counts = run_test_case(Path(directory)/"TEST.sqlite3", lambda step,data: events.append((step,data)))
+            database = Path(directory)/"TEST.sqlite3"
+            def capture(step, data):
+                events.append((step, data))
+            counts = run_test_case(database, capture)
+            self.assertEqual(run_test_case(database, capture), counts)
+        self.assertEqual(len({data["idempotency_key"] for _, data in events}), 4)
         self.assertEqual(counts["completed"], 1)
         self.assertEqual([step for step,_ in events], ["outreach","agreement","claim_submission","invoice"])
         self.assertTrue(all(data["label"] == "TEST" for _,data in events))
