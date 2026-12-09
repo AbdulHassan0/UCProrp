@@ -268,6 +268,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(base+"/desk")
+        expect(page.locator("#briefing")).to_contain_text("TEST workspace")
+        expect(page.locator("#approvals")).to_contain_text("No approvals pending.")
         expect(page.locator("#tasks")).to_contain_text("Research sample contact")
         page.get_by_role("button",name="Defer",exact=True).click()
         expect(page.locator("#tasks")).to_contain_text("No matching tasks")
@@ -412,8 +414,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         page.get_by_role("button",name="Save notice evidence").click()
         expect(page.locator("#notice")).to_contain_text("2025-01-01")
         page.locator("#draft").click()
-        expect(page.locator("#draftPanel")).to_be_visible()
-        expect(page.locator("#draftBody")).to_have_value(__import__("re").compile("Thank you for requesting guidance"))
+        expect(page.locator("#message")).to_contain_text("Production activation is disabled")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"claim queue mobile overflow"
         page.screenshot(path=OUT/"private-claim-queue-mobile.png",full_page=True)
         page.set_viewport_size({"width":1440,"height":900})

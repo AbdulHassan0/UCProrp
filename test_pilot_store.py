@@ -213,7 +213,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(data["reports"],[])
         self.assertFalse(data["live_archive_verified"])
         self.assertEqual(self.req("POST","/api/california",{"action":"download"},origin=self.origin)[0],400)
+    def test_activation_default_blocks_operational_paths(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"PRODUCTION_ACTIVATION":"false"}):
+            for route, action in [("/api/claim-queue","agreement"),("/api/claim-queue","draft"),
+                                  ("/api/correspondence","prepare"),("/api/correspondence","reported_sent")]:
+                code, body, _=self.req("POST",route,{"action":action},origin=self.origin)
+                self.assertEqual(code,400)
+                self.assertIn(b"activation is disabled",body)
+
     def test_correspondence_api(self):
+        from unittest.mock import patch
+        active = patch.dict("os.environ", {"PRODUCTION_ACTIVATION":"true"})
+        active.start()
+        self.addCleanup(active.stop)
         from research_review import ResearchReview
         from datetime import datetime,timezone
         route="/api/correspondence"
