@@ -175,6 +175,13 @@ def make_server(store,password,port=8765):
                 raw=self.rfile.read(n)
                 if len(raw)!=n:raise ValueError("Incomplete request")
                 data=json.loads(raw,parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid JSON number")))
+                restricted = {
+                    "/api/claim-queue": {"agreement", "draft"},
+                    "/api/correspondence": {"prepare", "draft", "reported_sent"},
+                }
+                if (isinstance(data, dict) and data.get("action") in restricted.get(self.path, ())
+                        and os.environ.get("PRODUCTION_ACTIVATION", "false") != "true"):
+                    raise ValueError("Production activation is disabled")
                 if self.path=="/api/claim-queue":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
