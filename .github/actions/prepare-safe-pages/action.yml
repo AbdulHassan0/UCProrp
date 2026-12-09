@@ -20,11 +20,14 @@ runs:
         python-version: '3.12'
     - name: TEST trigger and artifact safety
       shell: bash
-      run: python -m unittest test_pages_safety -v
+      run: python -m unittest test_pages_safety test_value_band_report -v
+    - name: Reconcile historical display report against pinned source and current homepage
+      shell: bash
+      run: python value_band_report.py --source-root .pages-baseline --homepage index.html
     - name: Assemble exact candidate files and summarize
       id: assemble
       shell: bash
-      run: python build_safe_pages.py assemble --root .pages-baseline --uploaded "$RUNNER_TEMP/safe-pages/uploaded" --dest "$RUNNER_TEMP/safe-pages/_site"
+      run: python build_safe_pages.py assemble --root .pages-baseline --reviewed-root . --uploaded "$RUNNER_TEMP/safe-pages/uploaded" --dest "$RUNNER_TEMP/safe-pages/_site"
     - name: Blocking PII and external-resource scan
       shell: bash
       run: python build_safe_pages.py scan --dest "$RUNNER_TEMP/safe-pages/_site"

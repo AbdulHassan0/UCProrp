@@ -9,11 +9,14 @@ ROOT_REF="6924696232316c767806101fd7e4a487a250d406"
 ROOT_BLOBS={
     "index.html":"f15fcc929634417c6a5fbb0119e2d8c6aa27b995",
     "california-claim.html":"0bbb2e3a4d779be2fc51d947297a53268d6f93ef",
-    "claim-assistant.html":"29871db4a4d6a5e60ead4d47dff575d3c78efc90",
+    "claim-assistant.html":"868dc76cee9fcb977653364d2bb41788e3c9c156",
     "recovery-score.html":"8c210c0e19eee218bd6156684a725df03dbfe4f6",
     "procovery.css":"41ab0abbe01271f7e1354a55df58c2e6e7aa5b00",
     ".nojekyll":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
 }
+REVIEWED_ROOT_FILES={'claim-assistant.html'}
+# No official state phone occurs in the old assistant. No exceptions granted.
+OFFICIAL_STATE_PHONES={}
 PREVIEW_SHA256={
     "data.js":"5e20f92a97d3659d5c12e1dff26836d5626345310ab0ddf6310d22766e203187",
     "demo-adapter.js":"39c779158ae813d6e1172f5c951aa2fe6d393a1cc2f38f300c2248d8d5f87800",
@@ -54,13 +57,14 @@ def verify_layout(dest,root_blobs=ROOT_BLOBS,preview_sha=PREVIEW_SHA256):
     for n,digest in preview_sha.items():
         if hashlib.sha256(read_regular(dest/"phase2"/n)).hexdigest()!=digest:raise ValueError("TEST asset changed: "+n)
     return sorted(expected)
-def assemble(root,uploaded,dest,root_blobs=ROOT_BLOBS,preview_sha=PREVIEW_SHA256):
+def assemble(root,uploaded,dest,root_blobs=ROOT_BLOBS,preview_sha=PREVIEW_SHA256,reviewed_root=None):
     if dest.exists() or dest.is_symlink():raise ValueError("Destination must be new")
     if files(uploaded)!={"phase2/"+n for n in preview_sha}:raise ValueError("Unexpected downloaded artifact members")
     # Validate all bytes before writing. The historical root build generated an empty .nojekyll.
     contents={}
     for n,digest in root_blobs.items():
-        raw=b"" if n==".nojekyll" else read_regular(root/n)
+        source=reviewed_root if n in REVIEWED_ROOT_FILES and reviewed_root is not None else root
+        raw=b"" if n==".nojekyll" else read_regular(source/n)
         if git_blob(raw)!=digest:raise ValueError("Pinned root asset mismatch: "+n)
         contents[n]=raw
     for n,digest in preview_sha.items():
@@ -71,7 +75,7 @@ def assemble(root,uploaded,dest,root_blobs=ROOT_BLOBS,preview_sha=PREVIEW_SHA256
     (dest/"phase2").mkdir()
     for n,raw in contents.items():(dest/n).write_bytes(raw)
     names=verify_layout(dest,root_blobs,preview_sha)
-    print("Preserved root files + pinned TEST bundle: "+str(len(names))+" files")
+    print("Reviewed root files + pinned TEST bundle: "+str(len(names))+" files")
     summary=os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary,"a",encoding="utf-8") as f:
@@ -96,6 +100,8 @@ class Resources(HTMLParser):
 def scan_bytes(n,raw):
     raw.decode("utf-8",errors="strict")
     counts={k:len(p.findall(raw)) for k,p in PATTERNS.items()}
+    # Exact allowlist only; scope and source URL must be explicit. Currently empty.
+    counts["phone"]=sum((n,m.group(0)) not in OFFICIAL_STATE_PHONES for m in PATTERNS["phone"].finditer(raw))
     counts["structured_name"]=sum(not re.fullmatch(rb"TEST Owner [0-9]{4}",v.strip()) for v in NAME.findall(raw))
     counts["legacy_case_name"]=sum(not re.fullmatch(rb"TEST Owner [0-9]{4}",v.strip()) for v in CASE_NAME.findall(raw))
     counts["network_interface"]=len(NETWORK.findall(raw))
@@ -136,7 +142,8 @@ if __name__=="__main__":
     p.add_argument("operation",choices=["assemble","scan"])
     p.add_argument("--root",type=Path)
     p.add_argument("--uploaded",type=Path)
+    p.add_argument("--reviewed-root",type=Path)
     p.add_argument("--dest",type=Path,required=True)
     a=p.parse_args()
-    if a.operation=="assemble":assemble(a.root,a.uploaded,a.dest)
+    if a.operation=="assemble":assemble(a.root,a.uploaded,a.dest,reviewed_root=a.reviewed_root)
     else:scan(a.dest)

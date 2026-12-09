@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_root_unchanged:
-        description: 'Owner approved preserving existing root figures and reviewed all findings'
+        description: 'Owner approved existing root figures and reviewed TEST-only Claim Assistant replacement'
         required: true
         type: boolean
         default: false

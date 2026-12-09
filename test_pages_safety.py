@@ -1,6 +1,6 @@
 import hashlib,re,tempfile,unittest
 from pathlib import Path
-from build_safe_pages import assemble,verify_layout,scan_bytes,git_blob
+from build_safe_pages import assemble,verify_layout,scan_bytes,git_blob,OFFICIAL_STATE_PHONES,ROOT_BLOBS
 class PagesSafetyTests(unittest.TestCase):
     def test_manual_only_trigger_and_guard(self):
         s=Path(".github/workflows/pages.yml").read_text()
@@ -43,6 +43,16 @@ class PagesSafetyTests(unittest.TestCase):
             (uploaded/"phase2/index.html").unlink()
             (uploaded/"phase2/index.html").symlink_to(root/"index.html")
             with self.assertRaises(ValueError):assemble(root,uploaded,Path(tmp)/"bad",rb,pb)
+    def test_reviewed_assistant_and_no_phone_exemptions(self):
+        raw=Path('claim-assistant.html').read_bytes()
+        self.assertEqual(git_blob(raw),ROOT_BLOBS['claim-assistant.html'])
+        self.assertEqual(OFFICIAL_STATE_PHONES,{})
+        self.assertEqual(scan_bytes('claim-assistant.html',raw),{})
+        self.assertIn(b'TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS',raw)
+        self.assertNotIn(b'file.arrayBuffer(',raw)
+        for i in range(1,6):
+            self.assertIn(('TEST Owner %04d'%i).encode(),raw)
+            self.assertIn(('TEST-EX-%d'%i).encode(),raw)
     def test_patterns_and_external_resources(self):
         self.assertEqual(scan_bytes("index.html",b'<a href="https://example.com/">External link</a>'),{})
         self.assertIn("external_html_resource",scan_bytes("index.html",b'<img src="https://example.com/a.png">'))

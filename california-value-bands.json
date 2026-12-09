@@ -1,0 +1,64 @@
+{
+  "version": "ca-value-bands-historical-display-v1",
+  "provenance": "historical homepage transcription reconciled to committed V1 totals; not an independently recomputed archive distribution",
+  "source_commit": "6924696232316c767806101fd7e4a487a250d406",
+  "source_file": "index.html#caBands",
+  "aggregate_source": "california-readiness.json",
+  "snapshot_date": null,
+  "processed_at": "2026-12-04T07:08:03.878064+00:00",
+  "unique_properties": 3364790,
+  "aggregate_cash_cents": 954985791535,
+  "display_band_count": 3364790,
+  "display_band_cash_usd": 9549857916,
+  "rounding_difference_cents": 65,
+  "bands": [
+    {
+      "min_usd": 0,
+      "max_exclusive_usd": 500,
+      "count": 4561,
+      "display_cash_usd": 0
+    },
+    {
+      "min_usd": 500,
+      "max_exclusive_usd": 1000,
+      "count": 1574226,
+      "display_cash_usd": 1077246774
+    },
+    {
+      "min_usd": 1000,
+      "max_exclusive_usd": 5000,
+      "count": 1478127,
+      "display_cash_usd": 2949727259
+    },
+    {
+      "min_usd": 5000,
+      "max_exclusive_usd": 10000,
+      "count": 174107,
+      "display_cash_usd": 1175790772
+    },
+    {
+      "min_usd": 10000,
+      "max_exclusive_usd": 25000,
+      "count": 90752,
+      "display_cash_usd": 1348644400
+    },
+    {
+      "min_usd": 25000,
+      "max_exclusive_usd": 50000,
+      "count": 25633,
+      "display_cash_usd": 875033478
+    },
+    {
+      "min_usd": 50000,
+      "max_exclusive_usd": 100000,
+      "count": 11069,
+      "display_cash_usd": 748000827
+    },
+    {
+      "min_usd": 100000,
+      "max_exclusive_usd": null,
+      "count": 6315,
+      "display_cash_usd": 1375414406
+    }
+  ]
+}
