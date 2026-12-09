@@ -1,27 +1,26 @@
-# BRIEFING — 2026-12-09 | Phase 3
-Branch procovery-phase3, based on Phase 2. PRODUCTION_ACTIVATION=false. No spend/signup, outreach, bulk request, archive access, secret changes, visibility change or merge. A-01 deferred, A-02 pending.
+# BRIEFING — 2026-12-09 | Phase 4
+Branch procovery-phase4 from procovery-phase3. PRODUCTION_ACTIVATION=false. All A-01 through A-05 blank, NOT APPROVED. No real archive access, real outreach, contact, spending, signup, secret/visibility change, dispatch, retarget or merge.
 
 ## Work and evidence
 | Item | Result |
 |---|---|
-| 1 Economics | 6e32d5b exposes contact given match, exact expected cost/fee and independent hand test. $2,500 x 10% x 30% x 65% x 20% x 70% = $6.825 -> $6.83. Cost $3.88975 -> $3.89; EV $2.93525 -> $2.94. $10.50 omits conditional contact. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304) |
-| 2 Stack | 827d0a4: last pass eb5364b, first fail 206a5fa (adjacent observed commits); JS and TEST config excluded by Docker context. Fixed explicit allowlist and smoke checks. [Stack green](https://github.com/AbdulHassan0/UCProrp/actions/runs/48283555304/job/148232158112), [final stack green](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385752). |
-| 3 Hygiene | cc86e5e: scope explanation, unchanged gate extended. Latest 247 reachable commits / 343 path/blob versions, 118 email + 135 name = 253, 89 recognized and 164 residual; no SSN/TIN or Gitleaks candidates; native hook passed. [Audit red](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489404). |
-| 4 Channels | b4ae438: AUP, own-domain and postal research with dated URLs, no cleared cold-email provider. TEST config includes attempt-based costs; legacy regression unchanged. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48283915987). |
-| 5 Floors | ca25114: low/base/high ASSUMPTION grid, exact cent ceiling. Small business $6,821/$1,563.01/$689.05; individual $14,966.35/$3,091.29/$1,196.11 (consent); large business $28,287.46/$5,528.05/$1,971.03. Excluded segments null. [CI, 240 tests](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284055582/job/148233887806). |
-| 6 SOS | 7af2823: SOS-BULK-REQUEST.md information-only draft and permissions questions; not sent. |
-| 7 Readiness | f007160: REAL-DATA-READINESS.md private run order, 200-label classifier protocol, v2/v3 comparison, aggregate evidence schema; no archive action. |
-| 8 Raw EV | 2c0f8f8: replace decile assertion with raw EV spread, ties, and +/-20% conditional probability stability. [Final test job](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385254): 242 tests OK; browser passed. 1,440 eligible, 360 blocked, 1,440 unique raw EV, 172 groups in rounded-cent ties, 66 negative and 1,374 positive. Raw EV median $32.50, p10 $3.75, p90 $116.56; 18 scenarios top100 overlap 100/100, ordinal Spearman .99334–.99700, mean absolute rank shift 23.47–37.89, sign flips 1–12. Synthetic only. [Final restore](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235385657) and [scale](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489398/job/148235386198) jobs green. |
- 
-## Still unverified / decisions
-1. Actual observed probabilities, cost and fee collection; old conditional-cost model retained for regression. New channel costs are assumptions per attempt and modeled separately.
-2. Root-cause bracket from historical CI and source inspection, not a fresh interactive git bisect; confirmed repaired TEST installation only, not hosted operation.
-3. Like-for-like historical count bridge not calculated; identities not confirmed, unreachable objects not certified; 164 residual occurrences still need private review, green hygiene and recorded A-02.
-4. Actual permitted sending and data use, counsel/provider approval, postage/response, sender identity, domain, budgets and legal review; proposed channels remain unapproved.
-5. Floors hypothetical, not operational filters; no real costs/probabilities. Archive floors are lower bounds; no securities imputation.
-6. SOS routing, source-specific terms, data format, permission, price and minimal schema; owner approval before sending, separate approval before order/access.
-7. Real-feature adapter, authorized private runtime, snapshot and independently labeled benchmarks not performed; no real archive access or automatic activation. Evidence outputs defined, no invented metrics.
-8. Raw EV stability only TEST, one probability at a time (not fee/cost perturbation); cents ranking retained for UI compatibility. Top-100 overlap alone not validation. Real calibration and acceptable stability tolerance unknown.
+| 1 Real archive | 5d7d2dd: BLOCKED A-03 and historical A-02. PHASE4-REAL-ARCHIVE.md records null distribution, owner mix, property count per owner, value bands, v1/v2/v3 comparison, raw EV quantiles, floor exceedance and 200-record classifier metrics. No real data or exports. |
+| 2 Economics | 0676918: $5 ASSUMPTION per screened consented inbound individual; monthly overhead attorney $100, hosting $28.80, registration $10, total $138.80. Portfolio TEST 100 screened groups (60/30/10), 2.025 expected paid claims, $1,059.75 expected fees, $519.88 variable cost incl. $150 individual acquisition, $401.07 net EV after fixed cost. Assumed paid-case weighted fee $523.33; break-even 2 paid claims at this fixed screened volume, 1 at constant-mix scaling (positive contribution $266.60 per expected paid claim). The thresholds differ because scaling changes screening expenses; not measured outcomes or forecast. Hand arithmetic tests and negative/zero guard cases passed. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48287372142/job/148245560975) |
+| 3 Attorney packet | 897b4c9: ATTORNEY-PACKET.md adds postal business solicitation and consented individual acquisition questions; unsent, no attorney engaged. |
+| 4 Ranges | d5d1be5: Phase 4 acquisition + fixed overhead ASSUMPTION sensitivity ranges (USD), small business $805.64–$9,181.92 (base $1,965.94); individual $3,006.42–$51,625.00 (base $9,347.70); large business $2,307.84–$35,107.89 (base $6,692.07). Real counts/shares null; no real distribution, no estimates from property-row data. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48287098179/job/148244586784). |
+| 5 Hygiene | 1494ab3: prospective per-commit range scan from Phase 3 cutoff, intermediate commits and multiplicity changes, Gitleaks range and hook TEST. [CI](https://github.com/AbdulHassan0/UCProrp/actions/runs/48287553461/job/148246176877): 6 new commits scanned, 0 new email/name/SSN-TIN/private path/binary candidates, Gitleaks 0, native hook blocked TEST secret, 4 new scanner tests OK. Historical baseline untouched: 164 unresolved, A-02 pending. Not historical clearance. |
+| 6 Merge | 2e1a5b3: MERGE-ORDER.md documents #1, #2, #3, #4 actual bases and conditional promotion. #1 non-default target; #2 includes schedule ancestry and would put cron on main. No merge creates secret; actual secret presence unknown. Cron 12:17 UTC, manual dispatch; only default branch. Requires separately approved workflow hold or explicit refresh approval before default merge. No merges/retargets/secret changes. |
 
-## Approvals / blockers
-Hygiene remains red by design; A-01/A-02 unchanged, classify residuals privately and record spot-check before real archive. Attorney/source permission, unsent SOS request, channel/budget/sender/opt-out decisions, minimized private runtime, real label reviews, encrypted storage and actual host approval remain pending. Previous private-stack diagnostic blocker resolved for TEST CI only. No production activation. Final record-only commit skips redundant CI; evidence refers to tested code commit.
+## CI
+Latest implementation 2e1a5b3: [TEST California pilot](https://github.com/AbdulHassan0/UCProrp/actions/runs/48287553474) completed success; 250 tests in 15.667s OK; browser, private-stack, restore and 3.4M-row scale jobs passed. [Prospective hygiene](https://github.com/AbdulHassan0/UCProrp/actions/runs/48287553461) completed success. Previous full historical audit remains [red](https://github.com/AbdulHassan0/UCProrp/actions/runs/48284489404). This reporting-only commit skips duplicate CI; evidence identifies implementation head.
+
+## Still unverified
+1. Historical review, all real archive metrics, classifier/benchmark, private runtime and source permissions; blocked A-02/A-03.
+2. Actual costs/acquisition/approval and conversion, fixed fee quotes, paid-case mix and collection timing. Assumptions only.
+3. Counsel review, legal permissions and actual approved channels.
+4. Real owner-group distribution and counts above each threshold; no empirical ranges. Only hypothetical sensitivity ranges delivered.
+5. Historical candidate identity and clearance, unreachable Git objects, regex limitations and Gitleaks tag pinning. Prospective CI cannot replace historical privacy clearance.
+6. Actual post-merge ancestry/branch protection, workflow enabled state and secret presence; default-branch activation approval, data artifact policy; no production host certified.
+
+## Approvals and stop conditions
+All blanks not approved. No real-data gate opened. No newly detected personal-data/secret candidates; historical stop remains. Attorney, inbound acquisition and postal channel decisions, source permissions, reviewed aggregate export and explicit default-branch schedule decision are outstanding. APPROVALS.md updated; no authorized paid or outbound actions. 
