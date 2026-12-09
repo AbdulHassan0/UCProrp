@@ -1,0 +1,7 @@
+# Private operator deployment
+
+The Compose stack targets a private Linux host. PostgreSQL and the authenticated operator listen on host loopback. Reach the desk through a private SSH tunnel to port 8765. DocumentVault stores encrypted bytes in PostgreSQL. The existing operator and case ledger use private local files. Real customer operation requires separate approval.
+
+Provision the three secret files referenced by compose.yml outside the checkout. The operator password must have at least 16 characters. Generate the document key using Fernet.generate_key(). Restrict file access to the corresponding service account. Set PROCOVERY_STATE_DIR to a private directory writable by UID 10001 on an encrypted filesystem. Use a clean checkout without private material as the build context. Run docker compose -f deployment/compose.yml up -d --build on the authorized target. PRODUCTION_ACTIVATION defaults to false. Recreate the operator with that value to disable operational draft and agreement access. No live submission or delivery adapter is provisioned.
+
+Back up the document database with pg_dump --format=custom and restore into a fresh database with pg_restore --exit-on-error. Keep the document key separately in protected storage. The CI restore exercise checks decrypted content in a second database. Back up the operator SQLite database separately with backup_local.py, and protect the dedup ledger and matching key as a consistent pair. A successful CI document restore does not demonstrate restoration of an entire hosted installation.
