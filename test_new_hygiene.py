@@ -68,3 +68,9 @@ class NewHygieneTests(unittest.TestCase):
         for domain in (b"example.com",b"fixture.test"):
             self.assertEqual(list(h.candidates(b"role"+b"@"+domain))[0][2],"reserved_documentation_domain")
         self.assertIsNone(list(h.candidates(b"role"+b"@"+b"example.com.invalid-domain"))[0][2])
+
+    def test_exact_generated_name_expression_only(self):
+        prefix=b"company:"+b"'TEST Owner '"
+        self.assertEqual(list(h.candidates(prefix+b"+String(n).padStart(4,'0'),city:")),[])
+        for suffix in (b"+other,city:",b"+String(n).padStart(5,'0'),city:",b"",b"+String(n).padStart(4,'0'),other:"):
+            self.assertIsNone(list(h.candidates(prefix+suffix))[0][2])

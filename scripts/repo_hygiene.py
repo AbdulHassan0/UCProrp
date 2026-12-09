@@ -51,6 +51,10 @@ def candidates(raw):
         yield "email", v, "github_noreply" if BOT.fullmatch(v) else None
     for m in NAME.finditer(raw):
         v=m.group(1).strip()
+        # Exact generated fixture expression from the remediation commit, not
+        # a literal name. No arbitrary concatenation or name exemptions.
+        if v==b"TEST Owner" and m.group(1)==b"TEST Owner " and raw[m.end():].startswith(b"+String(n).padStart(4,'0'),city:"):
+            continue
         if (TEST_OWNER.fullmatch(v) or (MARKED.search(v) and not v.lower().startswith(b"test owner"))) or v.lower() in (b"example",b"placeholder",b"redacted",b"unknown"):
             continue
         yield "name",v.lower(),"public_institution" if v.lower() in INSTITUTIONS else None

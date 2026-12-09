@@ -15,7 +15,7 @@ class StoreTests(unittest.TestCase):
         self.path=Path(self.tmp.name)/"pilot.sqlite3"
         self.s=PilotStore(self.path)
         self.id="DEMO-001"
-        self.s.add(self.id,"TEST Owner 0008 LLC","Houston",1000000)
+        self.s.add(self.id,"TEST Owner 0011","Houston",1000000)
     def tearDown(self):
         self.tmp.cleanup()
     def row(self):
@@ -32,8 +32,8 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(row["email"],"finance@demo-001.example")
         self.assertEqual(len(row["history"]),3)
     def test_duplicate_import(self):
-        self.assertFalse(self.s.add(self.id,"TEST Owner 0008 LLC","Houston",1000000))
-        with self.assertRaises(ValueError):self.s.add(self.id,"TEST Owner 0008 LLC","Houston",1000001)
+        self.assertFalse(self.s.add(self.id,"TEST Owner 0011","Houston",1000000))
+        with self.assertRaises(ValueError):self.s.add(self.id,"TEST Owner 0011","Houston",1000001)
     def test_no_real_data(self):
         with self.assertRaises(ValueError):self.s.add("REAL-001","Company","Houston",1000000)
     def test_unknown_value(self):
@@ -47,7 +47,7 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.s.batch_research([self.id]*26)
     def test_duplicate_company(self):
         self.researched();self.s.draft(self.id)
-        self.s.add("DEMO-002","TEST Owner 0008 LLC","Austin",1000000)
+        self.s.add("DEMO-002","TEST Owner 0011","Austin",1000000)
         self.s.research("DEMO-002")
         with self.assertRaises(ValueError):self.s.draft("DEMO-002")
     def test_transaction_rollback(self):
@@ -90,7 +90,7 @@ class StoreTests(unittest.TestCase):
         self.sent();self.s.suppress(self.id)
         second=PilotStore(self.path)
         self.assertEqual(second.due("9999-01-01T00:00:00+00:00"),[])
-        second.add("DEMO-002","TEST Owner 0008 LLC","Dallas",1000000)
+        second.add("DEMO-002","TEST Owner 0011","Dallas",1000000)
         with self.assertRaises(ValueError):second.research("DEMO-002")
     def test_audit_immutable(self):
         with self.assertRaises(sqlite3.IntegrityError):
