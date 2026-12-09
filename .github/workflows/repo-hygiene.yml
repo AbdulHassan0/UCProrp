@@ -1,0 +1,54 @@
+name: Redacted repository hygiene
+on:
+  push:
+    branches: [main, procovery-autonomous]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCTION_ACTIVATION: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check scanner and ignore coverage
+        run: |
+          set -euo pipefail
+          python3 scripts/repo_hygiene.py self-test
+          for sample in private_data/TEST.sqlite private/TEST.txt ledger/TEST.json labeled_sets/TEST.csv .env .env.TEST; do
+            git check-ignore --no-index -q "$sample"
+          done
+          echo 'TEST ignore coverage passed (6 paths)'
+      - name: Scan reachable history without values or paths
+        id: pii
+        continue-on-error: true
+        run: python3 scripts/repo_hygiene.py history
+      - name: Gitleaks history scan (no raw output or artifacts)
+        id: secrets
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1 || { echo 'Gitleaks image unavailable'; exit 2; }
+          set +e
+          docker run --rm --network none -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --log-opts='--all --full-history' --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+          rc=$?
+          set -e
+          case "$rc" in
+            0) echo 'Gitleaks: no candidates detected';;
+            42) echo 'Gitleaks: one or more candidates; private review required'; exit 1;;
+            *) echo 'Gitleaks: scan incomplete'; exit 2;;
+          esac
+      - name: Fail closed
+        if: always()
+        env:
+          PII_RESULT: ${{ steps.pii.outcome }}
+          SECRET_RESULT: ${{ steps.secrets.outcome }}
+        run: test "$PII_RESULT" = success && test "$SECRET_RESULT" = success
