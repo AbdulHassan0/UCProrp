@@ -67,8 +67,8 @@ def record(row):
     return (b,o,p,d,s,typ,cents(row["CASH_REPORTED"]),score)
 def identity(row):return (norm(row["OWNER_NAME"]),norm(row["OWNER_CITY"]),norm(row["OWNER_STATE"]))
 def scan(path,roster):
-    from hygiene_gate import require_real_data
-    require_real_data()
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     vetted=validate_roster(roster)
     required={"PROPERTY_ID","PROPERTY_TYPE","CASH_REPORTED","CURRENT_CASH_BALANCE","NO_OF_OWNERS","NUMBER_OF_PENDING_CLAIMS","NUMBER_OF_PAID_CLAIMS","SHARES_REPORTED","OWNER_NAME","OWNER_CITY","OWNER_STATE"}
     found={};conflicts=set();rows=0
@@ -120,8 +120,8 @@ def main():
     p.add_argument("archive");p.add_argument("roster");p.add_argument("--output",required=True);p.add_argument("--confirm-private",action="store_true")
     a=p.parse_args()
     if not a.confirm_private:p.error("Confirm private local output; do not publish the resulting records")
-    from hygiene_gate import require_real_data
-    require_real_data()
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     roster=json.loads(Path(a.roster).read_text(encoding="utf-8"))
     result=scan(a.archive,roster)
     with os.fdopen(os.open(a.output,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w",encoding="utf-8") as f:json.dump(result,f,ensure_ascii=False)

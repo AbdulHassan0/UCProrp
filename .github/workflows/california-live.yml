@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check real-data gate before archive access
-        run: python -c 'from hygiene_gate import require_real_data; require_real_data()'
+        run: python -c 'from hygiene_gate import require_operational_data; require_operational_data()'
       - name: Download official archive once and validate aggregate
         run: |
           umask 077

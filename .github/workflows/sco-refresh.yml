@@ -36,7 +36,7 @@ jobs:
             echo 'Configure SCO_REFRESH_SECRET before the first run.' >&2
             exit 1
           fi
-          python -c 'from hygiene_gate import require_real_data; require_real_data()'
+          python -c 'from hygiene_gate import require_operational_data; require_operational_data()'
           work="$RUNNER_TEMP/sco-refresh"
           mkdir -m 700 "$work"
           cd "$work"

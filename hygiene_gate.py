@@ -9,3 +9,8 @@ def require_real_data():
             raise ValueError("Not authorized")
     except (OSError,ValueError,TypeError,KeyError):
         raise ValueError("Real-data gate CLOSED: recorded A-02 historical review and A-03 authorization required") from None
+
+def require_operational_data():
+    """Aggregate authorization never grants real intake, enrichment, export or delivery."""
+    require_real_data()
+    raise ValueError("Real operational features disabled: PRODUCTION_ACTIVATION=false; separate owner approval required")

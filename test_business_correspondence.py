@@ -8,7 +8,7 @@ from claim_queue import ClaimQueue
 class CorrespondenceTests(unittest.TestCase):
     def setUp(self):
         from unittest.mock import patch
-        gate_patch=patch('hygiene_gate.require_real_data')
+        gate_patch=patch('hygiene_gate.require_operational_data')
         gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory()
         self.path=Path(self.tmp.name)/"test.sqlite3"

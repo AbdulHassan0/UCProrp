@@ -34,8 +34,8 @@ class ClaimQueue:
     def event(self,c,id,action):
         c.execute("INSERT INTO assistant_events(id,action,at) VALUES(?,?,?)",(id,action,now()))
     def add(self,d):
-        from hygiene_gate import require_real_data
-        require_real_data()
+        from hygiene_gate import require_operational_data
+        require_operational_data()
         return self._add(d)
     def _add(self,d):
         # Internal queue mechanics; only the fixed offline TEST pipeline may call directly.

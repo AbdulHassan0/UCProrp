@@ -22,3 +22,12 @@ class GateTests(unittest.TestCase):
                 for data in (None,{},{"schema_version":1,"historical_status":"OPEN","a02_recorded":True,"a03_recorded":False,"review_evidence":"TEST review","production_activation":False}):
                     if data is not None:gate.write_text(json.dumps(data))
                     with self.assertRaisesRegex(ValueError,"CLOSED"):hygiene_gate.require_real_data()
+
+    def test_aggregate_approval_does_not_enable_operational_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gate=Path(tmp)/"gate.json"
+            gate.write_text(json.dumps({"schema_version":1,"historical_status":"OPEN","a02_recorded":True,"a03_recorded":True,"review_evidence":"TEST only","production_activation":False}))
+            with patch.object(hygiene_gate,"GATE",gate):
+                hygiene_gate.require_real_data()
+                with self.assertRaisesRegex(ValueError,"Real operational features disabled"):
+                    hygiene_gate.require_operational_data()

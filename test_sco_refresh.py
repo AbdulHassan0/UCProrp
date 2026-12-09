@@ -12,7 +12,7 @@ class TESTRefresh(unittest.TestCase):
 
     def setUp(self):
         from unittest.mock import patch
-        gate_patch=patch('hygiene_gate.require_real_data')
+        gate_patch=patch('hygiene_gate.require_operational_data')
         gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp = tempfile.TemporaryDirectory(prefix="TEST-refresh-")
         self.addCleanup(self.tmp.cleanup)

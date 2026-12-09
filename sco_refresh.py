@@ -21,8 +21,8 @@ def fingerprint(key, domain, value):
 def snapshot(archive, db, key):
     db.execute("CREATE TABLE listing (id BLOB, row_digest BLOB, PRIMARY KEY(id,row_digest)) WITHOUT ROWID")
     db.execute("CREATE TABLE metadata (version INTEGER, scope TEXT, schema_digest BLOB, key_check BLOB)")
-    from hygiene_gate import require_real_data
-    require_real_data()
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     with csv_input(archive) as stream:
         rows = iter(stream) if Path(archive).suffix.lower() == ".zip" else csv.reader(stream, strict=True)
         headers = [norm(name) for name in next(rows, [])]
@@ -53,8 +53,8 @@ def snapshot(archive, db, key):
 
 
 def refresh(archive, previous, output, key):
-    from hygiene_gate import require_real_data
-    require_real_data()
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     """Publish a new snapshot only after parsing and comparing successfully."""
     if len(key) < 32:
         raise ValueError("Supply a private refresh secret of at least 32 bytes")
