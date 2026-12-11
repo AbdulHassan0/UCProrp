@@ -1,6 +1,5 @@
 name: California official archive verification
-on:
-  workflow_dispatch:
+on: workflow_dispatch
 permissions:
   contents: read
 concurrency:
