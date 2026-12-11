@@ -35,3 +35,17 @@ class Sprint5Tests(unittest.TestCase):
             self.assertEqual(m["response_probability"],a["response"])
         self.assertEqual(self.d["reviewed_sample"],test_fixture_run())
         self.assertFalse(self.d["real_import_allowed"])
+
+    def test_loader_fixture_guard(self):
+        from loader_fixture_guard import check,validate_fixture
+        check()
+        sample=test_fixture_run()
+        validate_fixture(sample,[sample])
+        bad=dict(sample);bad.pop("label")
+        with self.assertRaisesRegex(ValueError,"Non-TEST loader"):validate_fixture(bad,[sample])
+        altered=json.loads(json.dumps(sample));altered["claims"][0]["cents"]+=1
+        with self.assertRaisesRegex(ValueError,"Unrecognized loader"):validate_fixture(altered,[sample])
+        roster=json.loads(Path("fixtures/TEST-reviewed-roster.json").read_text())
+        validate_fixture(roster,[roster])
+        bad=json.loads(json.dumps(roster));bad[0]["city"]="UNLABELLED"
+        with self.assertRaisesRegex(ValueError,"Non-TEST roster"):validate_fixture(bad,[roster])

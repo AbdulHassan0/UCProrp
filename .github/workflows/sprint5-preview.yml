@@ -4,7 +4,7 @@ on:
     branches: [procovery-sprint5]
   pull_request:
     branches: [procovery-ci-triage]
-    paths: ['sprint5*','test_sprint5.py','.github/workflows/sprint5-preview.yml']
+    paths: ['sprint5*','test_sprint5.py','loader_fixture_guard.py','.github/workflows/sprint5-preview.yml']
 permissions:
   contents: read
   actions: read
@@ -34,6 +34,7 @@ jobs:
       - name: Verify baseline artifact and run unit tests
         run: |
           python verify_test_artifact.py "$RUNNER_TEMP/sprint5/before"
+          python loader_fixture_guard.py
           python -m unittest test_sprint5 -v
       - name: Build and scan sprint preview
         run: python sprint5_build.py --output "$RUNNER_TEMP/sprint5/after/phase2"

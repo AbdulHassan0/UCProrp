@@ -92,13 +92,80 @@ def run(root,out):
                 page.locator("#loadReviewedTest").click();expect(page.locator("#leadCount")).to_contain_text("4 TEST groups")
                 page.reload();expect(page.locator("#leadCount")).to_contain_text("1,800")
                 expect(page.locator("#realNotice")).to_be_hidden()
-                for route in ("today","leads","case","review","score","explorer","pipeline","compliance","settings"):
+                # New helper rehearsal: downloads are actual browser-generated files.
+                from business_archive_match import validate_roster
+                import csv,io
+                page.locator("#nav button[data-route=roster]").click()
+                page.locator("#rosterExample").click()
+                page.locator("#rosterSizeURL").fill("https://example.com/size/0001")
+                page.locator("#rosterForm button[type=submit]").click()
+                expect(page.locator("#rosterStatus")).to_contain_text("distinct fictional source hosts")
+                page.locator("#rosterExample").click()
+                page.locator("#rosterForm button[type=submit]").click()
+                expect(page.locator("#rosterRows")).to_contain_text("TEST Owner 0001")
+                with page.expect_download() as download:
+                    page.locator("#exportRoster").click()
+                roster=json.loads(Path(download.value.path()).read_text())
+                assert len(validate_roster(roster))==1
+                assert set(roster[0])=={"name","city","state","size","entity_source","size_source","reviewed_on","entity_reviewed"}
+                with page.expect_download() as download:
+                    page.locator("#exportRosterLog").click()
+                log=json.loads(Path(download.value.path()).read_text())
+                assert log["label"]=="TEST" and log["entries"][0]["entity_id"]=="TEST-ENTITY-0001"
+                snap("after","6-roster-helper")
+                page.locator("#nav button[data-route=leads]").click()
+                page.locator("#segment").select_option("small_business")
+                page.locator("#topN").fill("3")
+                expected_ids=page.locator("#leadRows tr").evaluate_all("(rs)=>rs.slice(0,3).map(r=>r.dataset.group)")
+                with page.expect_download() as download:
+                    page.locator("#exportLeads").click()
+                exported=list(csv.DictReader(io.StringIO(Path(download.value.path()).read_text())))
+                assert [r["group_id"] for r in exported]==expected_ids
+                assert all(r["data_mode"]=="TEST" and r["segment"]=="small_business" for r in exported)
+                expect(page.locator("#exportStatus")).to_contain_text("Downloaded 3 TEST rows")
+                snap("after","7-top-n-export")
+                page.locator("#leadRows button").first.click()
+                page.locator("#evidenceURL").fill("https://example.com/sos/0001")
+                page.locator("#addEvidence").click()
+                expect(page.locator("#recordedEvidence")).to_contain_text("sos")
+                page.locator("#evidenceKind").select_option("website")
+                page.locator("#evidenceURL").fill("https://business.test/about")
+                page.locator("#addEvidence").click()
+                page.locator("#evidenceKind").select_option("mailbox")
+                page.locator("#evidenceURL").fill("https://business.test/contact")
+                page.locator("#evidenceMailbox").fill("claims"+chr(64)+"business.test")
+                page.locator("#addEvidence").click()
+                expect(page.locator("#recordedEvidence .stage")).to_have_count(3)
+                expect(page.locator("#stages")).to_contain_text("Operator-recorded TEST evidence")
+                expect(page.locator("#approve")).to_be_disabled()
+                with page.expect_download() as download:
+                    page.locator("#exportEvidence").click()
+                summary=Path(download.value.path()).read_text()
+                assert "TEST EVIDENCE SUMMARY" in summary and "5 · Routing" in summary and "business.test/contact" in summary
+                snap("after","8-evidence-recorder")
+                page.locator("#packetList input").nth(4).check()
+                expect(page.locator("#packetProgress")).to_contain_text("1 of 6")
+                snap("after","9-claim-packet")
+                title=page.locator("#caseTitle").inner_text()
+                page.locator("#nextLead").click()
+                expect(page.locator("#packetProgress")).to_contain_text("0 of 6")
+                page.locator("#prevLead").click()
+                expect(page.locator("#caseTitle")).to_have_text(title)
+                expect(page.locator("#packetProgress")).to_contain_text("1 of 6")
+                page.locator("#clearEvidence").click()
+                expect(page.locator("#recordedEvidence")).to_contain_text("No operator-recorded")
+                page.locator("#nav button[data-route=roster]").click()
+                page.locator("#clearRoster").click()
+                expect(page.locator("#exportRoster")).to_be_disabled()
+                assert page.evaluate("localStorage.length===0 && sessionStorage.length===0 && document.cookie===''")
+                assert not ctx.cookies()
+                for route in ("today","leads","case","review","roster","score","explorer","pipeline","compliance","settings"):
                     page.locator("#nav button[data-route="+route+"]").click();expect(page.locator("#"+route)).to_be_visible();expect(page.locator("#testBanner")).to_contain_text(BANNER);expect(page.locator("#testBanner")).to_contain_text(MODEL);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Horizontal page overflow"
                 assert not denied and not errors,"Unexpected browser request or JS error"
                 failed=ctx.new_page()
                 failed.route("**/after/phase2/data.js",lambda route:route.abort())
                 failed.goto(after);expect(failed.locator("#error")).to_be_visible();failed.close()
-                print("Sprint 5 "+label+": before/after screenshots, scoring filters/sliders, evidence review, dark/keyboard, explorer bounds, nine routes and zero unexpected requests passed")
+                print("Sprint 5 "+label+": before/after screenshots, scoring filters/sliders, evidence review, dark/keyboard, explorer bounds, ten routes, roster/evidence/CSV downloads, per-case packet and zero unexpected requests passed")
                 ctx.close()
     finally:server.shutdown();server.server_close()
 if __name__=="__main__":

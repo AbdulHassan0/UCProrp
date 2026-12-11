@@ -61,3 +61,6 @@ See MERGE-ORDER.md. #1 is non-default; #2 would introduce schedule to main, if m
 
 ## Follow-up A-04 roster and A-06 preview — 2026-12-09
 A-04 is the reviewed-roster sanctioned-source and contact-evidence approval, NOT APPROVED. See REVIEWED-ROSTER.md. A-02/A-03 remain closed, no real archive access or roster creation. A-06 now explicitly authorizes only an orphan-branch TEST demo preserving existing root, no main merge. Current-tree remediation does not clear historical A-02. No orphan commit, Pages configuration, merge, branch deletion, secret creation or live action authorized by this record. Static TEST artifact may be prepared; no deploy claimed.
+
+## A-07 — local-only reviewed-match rendering — 2026-12-11
+Owner supplied the unselected approval template. NOT APPROVED; no affirmative choice inferred. Non-TEST rendering and export remain disabled everywhere (including file and localhost). No changes to hygiene-gate.json or production activation. TEST roster helper, evidence recorder, top-N export and packet checklist authorized for synthetic rehearsal only. Real roster source approval A-04 remains pending.
