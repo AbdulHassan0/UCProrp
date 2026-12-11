@@ -21,6 +21,8 @@ def fingerprint(key, domain, value):
 def snapshot(archive, db, key):
     db.execute("CREATE TABLE listing (id BLOB, row_digest BLOB, PRIMARY KEY(id,row_digest)) WITHOUT ROWID")
     db.execute("CREATE TABLE metadata (version INTEGER, scope TEXT, schema_digest BLOB, key_check BLOB)")
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     with csv_input(archive) as stream:
         rows = iter(stream) if Path(archive).suffix.lower() == ".zip" else csv.reader(stream, strict=True)
         headers = [norm(name) for name in next(rows, [])]
@@ -51,6 +53,8 @@ def snapshot(archive, db, key):
 
 
 def refresh(archive, previous, output, key):
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     """Publish a new snapshot only after parsing and comparing successfully."""
     if len(key) < 32:
         raise ValueError("Supply a private refresh secret of at least 32 bytes")
@@ -92,6 +96,11 @@ def refresh(archive, previous, output, key):
     return report
 
 
+def require_refresh_secret():
+    value=os.environ.get("SCO_REFRESH_SECRET","")
+    if len(value)<32:raise ValueError("Configure SCO_REFRESH_SECRET before the first run; no archive accessed.")
+    return value.encode()
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous")
@@ -99,8 +108,14 @@ def main():
     parser.add_argument("--report", required=True)
     args = parser.parse_args()
     try:
+        key=require_refresh_secret()
+    except ValueError as exc:
+        parser.error(str(exc))
+    try:
+        from hygiene_gate import require_operational_data
+        require_operational_data()
         with official_archive() as archive:
-            report = refresh(archive, args.previous, args.snapshot, os.environ["SCO_REFRESH_SECRET"].encode())
+            report = refresh(archive, args.previous, args.snapshot, key)
         with open(args.report, "x", encoding="utf-8") as out:
             json.dump(report, out, indent=2)
         print(json.dumps(report))

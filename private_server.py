@@ -78,6 +78,7 @@ def dispatch(store, data):
     return {"ok":True,**(result if isinstance(result,dict) else {})}
 
 def make_server(store,password,port=8765):
+    if os.environ.get("PRODUCTION_ACTIVATION","false")!="false":raise ValueError("Production activation is disabled")
     if not isinstance(password,str) or len(password)<16: raise ValueError("Password must be at least 16 characters")
     expected=("operator:"+password).encode("utf-8")
     page=Path(__file__).with_name("operator.html").read_bytes()

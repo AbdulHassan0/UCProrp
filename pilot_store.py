@@ -102,7 +102,7 @@ class PilotStore:
         self._audit(c,id,stage)
 
     def add(self,id,company,city,value_cents,source="Synthetic fixture"):
-        if not re.fullmatch(r"DEMO-[0-9]{3,8}",id) or not re.fullmatch(r"Demo [A-Za-z0-9 .&-]{1,65}",company):
+        if not re.fullmatch(r"DEMO-[0-9]{3,8}",id) or not re.fullmatch(r"(?:Demo [A-Za-z0-9 .&-]{1,65}|TEST Owner [0-9]{4})",company):
             raise ValueError("Synthetic records only")
         if city not in {"Houston","Dallas","Austin","Beaumont","El Paso","Fort Worth","San Antonio","Other"}:
             raise ValueError("Unsupported city")

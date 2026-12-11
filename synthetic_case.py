@@ -28,10 +28,10 @@ def run_test_case(database, record):
     listing = dict(property_ref=PROPERTY, role="business", size="small", size_verified=True,
                    balance_cents=500000, owners=1, pending=0, paid=0, shares=False,
                    property_type="CK01", requested=True, available=True, authority=True, free_option=True)
-    case = queue.add(listing)["id"]  # Enforces the v2 score in the private case queue.
+    case = queue._add(listing)["id"]  # Enforces the v2 score in the private case queue.
     current = queue.next()["id"]
     if current != case:
-        status = queue.add(listing)
+        status = queue._add(listing)
         if current is not None or status.get("disposition") != "completed":
             raise ValueError("Use an isolated TEST database")
     else:

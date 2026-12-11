@@ -4,6 +4,9 @@ from pilot_store import PilotStore
 from california_reports import CaliforniaReports,fixture,validate
 class CaliforniaReportTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        gate_patch=patch('hygiene_gate.require_operational_data')
+        gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory()
         self.path=Path(self.tmp.name)/"pilot.sqlite3"
         self.reports=CaliforniaReports(PilotStore(self.path))

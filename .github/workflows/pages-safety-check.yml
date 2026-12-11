@@ -1,0 +1,24 @@
+name: Pages safety validation (no deployment)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/pages.yml', '.github/workflows/pages-safety-check.yml', '.github/actions/prepare-safe-pages/**', 'build_safe_pages.py', 'pages_safety_browser.py', 'test_pages_safety.py', 'claim-assistant.html', 'index.html', 'california-value-bands.json', 'value_band_report.py', 'test_value_band_report.py']
+  push:
+    branches: [pages-manual-test-preview]
+    paths: ['.github/workflows/pages.yml', '.github/workflows/pages-safety-check.yml', '.github/actions/prepare-safe-pages/**', 'build_safe_pages.py', 'pages_safety_browser.py', 'test_pages_safety.py', 'claim-assistant.html', 'index.html', 'california-value-bands.json', 'value_band_report.py', 'test_value_band_report.py']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pages-safety-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      PRODUCTION_ACTIVATION: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-safe-pages

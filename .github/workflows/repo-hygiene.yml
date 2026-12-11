@@ -1,14 +1,30 @@
-name: Redacted new-commit hygiene
+name: Blocking new-commit and current-tree hygiene
 on:
   push:
-    branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4]
+    branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4, procovery-ci-triage]
   pull_request:
-    branches: [main, procovery-gate-0, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
+concurrency:
+  group: hygiene-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  stack-policy:
+    runs-on: ubuntu-latest
+    outputs:
+      run_scan: ${{ steps.policy.outputs.run_scan }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - id: policy
+        run: python3 scripts/stack_policy.py
   prospective:
+    needs: stack-policy
+    if: needs.stack-policy.outputs.run_scan == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -59,6 +75,18 @@ jobs:
           BASE: ${{ steps.range.outputs.base }}
           HEAD_SHA: ${{ steps.range.outputs.head }}
         run: python3 scripts/repo_hygiene.py new --base "$BASE" --head "$HEAD_SHA"
+      - name: Current tree PII scan (blocking)
+        id: tree
+        continue-on-error: true
+        env:
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: python3 scripts/repo_hygiene.py tree --head "$HEAD_SHA"
+      - name: Gitleaks current tree (blocking)
+        id: tree_secrets
+        continue-on-error: true
+        run: |
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1
+          docker run --rm --network none -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 dir /repo --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
       - name: Gitleaks prospective commit range only
         id: secrets
         continue-on-error: true
@@ -89,7 +117,9 @@ jobs:
         env:
           PII_RESULT: ${{ steps.pii.outcome }}
           SECRET_RESULT: ${{ steps.secrets.outcome }}
+          TREE_RESULT: ${{ steps.tree.outcome }}
+          TREE_SECRET_RESULT: ${{ steps.tree_secrets.outcome }}
           HOOK_RESULT: ${{ steps.hook.outcome }}
         run: |
           echo 'Historical data gate: PENDING_A02 (not evaluated; not cleared).'
-          test "$PII_RESULT" = success && test "$SECRET_RESULT" = success && test "$HOOK_RESULT" = success
+          test "$PII_RESULT" = success && test "$SECRET_RESULT" = success && test "$HOOK_RESULT" = success && test "$TREE_RESULT" = success && test "$TREE_SECRET_RESULT" = success

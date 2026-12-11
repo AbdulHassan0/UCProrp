@@ -7,14 +7,17 @@ from research_review import ResearchReview, parse_report
 
 class ResearchTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        gate_patch=patch('hygiene_gate.require_operational_data')
+        gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory()
         self.store=PilotStore(Path(self.tmp.name)/"pilot.sqlite3")
         self.review=ResearchReview(self.store)
         # Pure fixture; no requests to the domain are made.
         self.report={"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[
-            {"status":"found","company":"Fixture Organization","city":"Houston","website":"https://fixture-organization.com/",
+            {"status":"found","company":"Fixture Organization","city":"Houston","website":"https://example.com/",
              "identity_evidence":"Fixture evidence, not an actual organization",
-             "contacts":[{"type":"published_role","email":"finance@fixture-organization.com","source":"https://fixture-organization.com/contact"}]}]}
+             "contacts":[{"type":"published_role","email":"finance@example.com","source":"https://example.com/contact"}]}]}
     def tearDown(self):self.tmp.cleanup()
     def row(self):return self.review.snapshot()["evidence"][0]
     def import_(self):self.review.ingest(self.report)
@@ -30,7 +33,7 @@ class ResearchTests(unittest.TestCase):
         self.report["created_at"]=(datetime.now(timezone.utc)-timedelta(days=31)).isoformat()
         with self.assertRaises(ValueError):self.import_()
     def test_no_personal_email(self):
-        self.report["results"][0]["contacts"][0]["email"]="jane@fixture-organization.com"
+        self.report["results"][0]["contacts"][0]["email"]="jane@example.com"
         with self.assertRaises(ValueError):self.import_()
     def test_same_domain(self):
         self.report["results"][0]["contacts"][0]["source"]="https://other-organization.com/contact"

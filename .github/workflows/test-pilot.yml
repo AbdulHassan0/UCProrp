@@ -1,9 +1,19 @@
 name: TEST California pilot
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['**/*.md']
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+concurrency:
+  group: pilot-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main'
     runs-on: ubuntu-latest
     env:
       PRODUCTION_ACTIVATION: 'false'
@@ -12,10 +22,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python scripts/activation_guard.py
       - run: python -m unittest discover -v
       - run: python -m pip install playwright
       - run: python dashboard_browser.py
       - run: python phase2_browser.py
+      - run: python claim_assistant_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TEST-claim-assistant-screenshots
+          path: ui-review/*-assistant-*.png
+          if-no-files-found: ignore
+      - name: Build and scan static TEST preview
+        run: python phase2_demo_build.py --output "$RUNNER_TEMP/phase2-preview/phase2"
+      - name: Gitleaks static TEST bundle (blocking)
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1
+          docker run --rm --network none -v "$RUNNER_TEMP/phase2-preview/phase2:/bundle:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 dir /bundle --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+          echo 'TEST preview Gitleaks: no candidates detected'
+      - name: Verify static preview desktop and mobile
+        run: python phase2_demo_browser.py --site "$RUNNER_TEMP/phase2-preview/phase2" --screenshots "$RUNNER_TEMP/phase2-screenshots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-phase2-static-preview
+          path: ${{ runner.temp }}/phase2-preview/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST-phase2-static-screenshots
+          path: ${{ runner.temp }}/phase2-screenshots/
+          if-no-files-found: error
       - name: Aggregate TEST EV simulation
         run: python test_ev_simulation.py
       - name: TEST screening floors
@@ -23,6 +61,7 @@ jobs:
       - name: TEST portfolio economics
         run: python unit_economics.py --portfolio
   private-restore:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -44,11 +83,13 @@ jobs:
       - run: python -m pip install 'psycopg[binary]>=3.2,<4' cryptography
       - run: python deployment/test_restore.py
   private-stack:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash deployment/stack_smoke.sh
   test-lead-scale:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

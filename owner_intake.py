@@ -57,6 +57,9 @@ class OwnerIntake:
         if row is None:raise ValueError("Unknown inquiry")
         return row
     def add(self,owner_type,display_name,channel,contact,consent,consent_version,source,synthetic=False):
+        if synthetic is not True:
+            from hygiene_gate import require_operational_data
+            require_operational_data()
         if owner_type not in TYPES or channel not in {"email","phone"} or type(synthetic) is not bool:
             raise ValueError("Invalid owner type or channel")
         if consent is not True or consent_version!=CONSENT_VERSION or source!="owner_requested":
