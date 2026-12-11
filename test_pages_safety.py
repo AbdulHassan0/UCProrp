@@ -50,6 +50,8 @@ class PagesSafetyTests(unittest.TestCase):
         self.assertEqual(scan_bytes('claim-assistant.html',raw),{})
         self.assertIn(b'TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS',raw)
         self.assertNotIn(b'file.arrayBuffer(',raw)
+        self.assertIn(b'href="phase2/#case"',raw)
+        self.assertIn(b'Legacy TEST walkthrough samples',raw)
         for i in range(1,6):
             self.assertIn(('TEST Owner %04d'%i).encode(),raw)
             self.assertIn(('TEST-EX-%d'%i).encode(),raw)
@@ -71,7 +73,7 @@ class PagesSafetyTests(unittest.TestCase):
         self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}",v) for v in PREVIEW_SHA256.values()))
         self.assertEqual(len(ROUTES),10)
         action=Path(".github/actions/prepare-safe-pages/action.yml").read_text()
-        self.assertIn("run-id: '48791406715'",action)
+        self.assertIn("run-id: '48805405981'",action)
         self.assertIn("name: TEST-sprint5-static-preview",action)
         self.assertIn("Blocking PII and external-resource scan",action)
         self.assertIn("Blocking Gitleaks scan",action)

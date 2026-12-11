@@ -9,7 +9,7 @@ ROOT_REF="6924696232316c767806101fd7e4a487a250d406"
 ROOT_BLOBS={
     "index.html":"f15fcc929634417c6a5fbb0119e2d8c6aa27b995",
     "california-claim.html":"0bbb2e3a4d779be2fc51d947297a53268d6f93ef",
-    "claim-assistant.html":"868dc76cee9fcb977653364d2bb41788e3c9c156",
+    "claim-assistant.html":"f107ef0ae605d8c681fae5014120a24fb14fcaf1",
     "recovery-score.html":"8c210c0e19eee218bd6156684a725df03dbfe4f6",
     "procovery.css":"41ab0abbe01271f7e1354a55df58c2e6e7aa5b00",
     ".nojekyll":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
@@ -17,12 +17,12 @@ ROOT_BLOBS={
 REVIEWED_ROOT_FILES={'claim-assistant.html'}
 # No official state phone occurs in the old assistant. No exceptions granted.
 OFFICIAL_STATE_PHONES={}
-# Verified Sprint 5 build ada32cdf; run 48791406715, artifact 16524897756.
+# Verified ranked Claim Assistant build 01b2f2f; run 48805405981, artifact 16534995801.
 PREVIEW_SHA256={
     "data.js":"366c13494b388c21d05255d05342bb0a03afc1f56b43406338d4690c2f63336a",
-    "index.html":"143d835733808e8f857876c0fbdcd15dab49ca618c74dd52729ea6aca3d252f6",
-    "sprint5.css":"15c9ef2a9b5192d357541deace25c0d3dca8ce7d90dc37383a755f886a86bb10",
-    "sprint5.js":"c08ba59eca154c8710f7b775eb0d9200ed072ab6fd28fa0e6206a2390edda135",
+    "index.html":"900d87777ee2d78ac0885cc98d886fb8146adb3a1288bc50b9fe2122809a8399",
+    "sprint5.css":"31bac41d19e6ea0c4211b56f9f59d86d8bdbc67d5481e1229fbfb759febb7638",
+    "sprint5.js":"e36f040c5b137c7b9d7efd3fa8bddd0310e939207d19a25bb1aef6e23bad63bb",
 }
 BANNER="TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS"
 MODEL="ASSUMPTION MODEL, not a forecast"
