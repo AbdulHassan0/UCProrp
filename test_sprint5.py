@@ -49,3 +49,14 @@ class Sprint5Tests(unittest.TestCase):
         validate_fixture(roster,[roster])
         bad=json.loads(json.dumps(roster));bad[0]["city"]="UNLABELLED"
         with self.assertRaisesRegex(ValueError,"Non-TEST roster"):validate_fixture(bad,[roster])
+
+    def test_local_reader_not_in_public_build(self):
+        from sprint5_build import FILES
+        self.assertNotIn("local_reviewed_reader.html",FILES)
+        self.assertFalse(self.d["real_import_allowed"])
+        h=Path("local_reviewed_reader.html").read_text()
+        self.assertIn("connect-src 'none'",h)
+        self.assertIn('location.hostname==="localhost"',h)
+        self.assertIn('window.addEventListener("pagehide"',h)
+        for forbidden in ("localStorage","sessionStorage","indexedDB","document.cookie","console.","fetch(","XMLHttpRequest","WebSocket"):
+            self.assertNotIn(forbidden,h)
