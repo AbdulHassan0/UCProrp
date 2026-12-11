@@ -93,6 +93,9 @@ def run(root,out):
                 page.reload();expect(page.locator("#leadCount")).to_contain_text("1,800")
                 expect(page.locator("#realNotice")).to_be_hidden()
                 # New helper rehearsal: downloads are actual browser-generated files.
+                post_load_requests=[]
+                def record_request(request):post_load_requests.append(1)
+                page.on('request',record_request)
                 from business_archive_match import validate_roster
                 import csv,io
                 page.locator("#nav button[data-route=roster]").click()
@@ -159,6 +162,9 @@ def run(root,out):
                 expect(page.locator("#exportRoster")).to_be_disabled()
                 assert page.evaluate("localStorage.length===0 && sessionStorage.length===0 && document.cookie===''")
                 assert not ctx.cookies()
+                assert page.evaluate("async () => (await indexedDB.databases()).length===0")
+                assert not post_load_requests,"Request occurred after loading TEST workspace"
+                page.remove_listener("request",record_request)
                 for route in ("today","leads","case","review","roster","score","explorer","pipeline","compliance","settings"):
                     page.locator("#nav button[data-route="+route+"]").click();expect(page.locator("#"+route)).to_be_visible();expect(page.locator("#testBanner")).to_contain_text(BANNER);expect(page.locator("#testBanner")).to_contain_text(MODEL);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Horizontal page overflow"
                 assert not denied and not errors,"Unexpected browser request or JS error"

@@ -1,5 +1,5 @@
 """Fail closed on non-TEST loader fixtures. No raw records or paths printed."""
-import json,re,subprocess
+import hashlib,json,re,subprocess
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 def validate_fixture(value,expected):
@@ -23,7 +23,10 @@ def validate_fixture(value,expected):
 def check(root=ROOT):
     from business_archive_match import test_fixture_run
     root=Path(root)
-    expected=[test_fixture_run(),json.loads((root/"TEST-claim-matches.json").read_text()),json.loads((root/"fixtures/TEST-reviewed-roster.json").read_text())]
+    legacy=(root/"TEST-claim-matches.json").read_bytes()
+    if hashlib.sha1(b"blob "+str(len(legacy)).encode()+b"\0"+legacy).hexdigest()!="760d6749f672676f8a4a46a8d2480102fe45bcbe":
+        raise ValueError("Pinned legacy TEST loader fixture changed")
+    expected=[test_fixture_run(),json.loads(legacy),json.loads((root/"fixtures/TEST-reviewed-roster.json").read_text())]
     paths=subprocess.check_output(["git","ls-files","-z"],cwd=root).decode().split("\0")
     count=0
     for rel in paths:
