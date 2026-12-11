@@ -1,0 +1,39 @@
+name: Scratch merge-tree verification (no merge or deploy)
+on:
+  push:
+    branches: [scratch-integration-review-20261211]
+    paths: ['.github/workflows/scratch-merge-tree.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    env:
+      PRODUCTION_ACTIVATION: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify sequential Git merge trees without updating any ref
+        run: |
+          python - <<'PY'
+          import subprocess
+          def tree(ref):
+              return subprocess.check_output(["git","rev-parse",ref+"^{tree}"],text=True).strip()
+          def compare(label,left,right,expected=None):
+              r=subprocess.run(["git","merge-tree","--write-tree","--name-only","--no-messages",left,right],capture_output=True,text=True)
+              if r.returncode not in (0,1):raise SystemExit("merge-tree command failed")
+              lines=r.stdout.splitlines()
+              if not lines:raise SystemExit("Missing merge-tree result")
+              paths=[p for p in lines[1:] if p.strip()]
+              known={".github/workflows/california-live.yml",".github/workflows/pages.yml","claim-assistant.html"}
+              if any(p not in known for p in paths):raise SystemExit("Unexpected conflict path; review privately")
+              print(label+": "+("CLEAN" if r.returncode==0 else "CONFLICT")+"; "+(", ".join(paths) if paths else "no conflict paths"))
+              if expected is not None and (r.returncode or lines[0]!=tree(expected)):raise SystemExit("Resolved merge tree does not match reviewed scratch snapshot")
+          compare("#7","614acccddcf4a0872624e32e3168b9ab09ea575a","596a7cace5b33a18c59a644672cb42098fb99a0c","29f0f7b2a349b7a7df0dd6db6ead56069f2e7c3d")
+          compare("#9 after #7","29f0f7b2a349b7a7df0dd6db6ead56069f2e7c3d","fb3de947f3596a23585572ae351755e077d23d78","0e0fb4d2b101b0e406f3fdc194ea77cf97539624")
+          compare("original #8 after #7/#9","0e0fb4d2b101b0e406f3fdc194ea77cf97539624","e58d9afd52dd1165c63baedeab837db821e12858")
+          compare("resolved #8 after #7/#9","0e0fb4d2b101b0e406f3fdc194ea77cf97539624","035d2b24bc1d09ecbd34ee2d7bb80cf0d5c4bb2c","9948377541fd082d6be576cc0ae505d3357dc6c6")
+          print("Dry run verified; no merge commits, ref updates or deployments executed by this job.")
+          PY
