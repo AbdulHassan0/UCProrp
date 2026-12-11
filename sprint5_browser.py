@@ -39,7 +39,7 @@ def run(root,out):
                 page.locator("#minValue").fill("999999999");expect(page.locator("#leadEmpty")).to_be_visible()
                 page.locator("#clearFilters").click();expect(page.locator("#leadRows tr")).to_have_count(25)
                 snap("after","1-scoring");page.locator("#leadRows button").first.click()
-                expect(page.locator("#waterfall")).to_contain_text("Net EV");expect(page.locator("#stages .stage")).to_have_count(5);snap("after","1-score-detail")
+                expect(page.locator("#waterfall")).to_contain_text("Net EV");expect(page.locator("#stages .stage")).to_have_count(5);snap("after","1-score-detail");snap("after","3-claim-assistant")
                 page.locator("#nav button[data-route=leads]").click();page.locator("#contactFilter").select_option("abstain")
                 expect(page.locator("#leadRows tr").first).to_contain_text("abstain");page.locator("#leadRows button").first.click()
                 expect(page.locator("#stages .stage")).to_have_count(5);expect(page.locator("#approve")).to_be_disabled();snap("after","2-contact")
@@ -68,6 +68,30 @@ def run(root,out):
                 page.locator("#floor").fill("750");expect(page.locator("#bounds")).to_contain_text("1,786,003");expect(page.locator("#bounds")).to_contain_text("3,360,229")
                 page.locator("#preset").select_option("small_business");expect(page.locator("#floor")).to_have_value("1965.94")
                 snap("after","4-explorer")
+                # Real matcher TEST output supplied via browser file picker, not a network upload.
+                from business_archive_match import test_fixture_run
+                import json
+                page.locator("#nav button[data-route=leads]").click()
+                page.locator("#reviewedFile").set_input_files({"name":"TEST-reviewed-matches.json","mimeType":"application/json","buffer":json.dumps(test_fixture_run()).encode()})
+                expect(page.locator("#importStatus")).to_contain_text("4 TEST owner groups / 5 TEST properties")
+                expect(page.locator("#leadRows tr")).to_have_count(4)
+                page.locator("#leadRows button").first.click()
+                expect(page.locator("#caseTitle")).to_contain_text("TEST Owner")
+                expect(page.locator("#approve")).to_be_disabled()
+                expect(page.locator("#stages .stage")).to_have_count(5)
+                snap("after","5-imported-claim-assistant")
+                page.locator("#nav button[data-route=leads]").click()
+                bad=test_fixture_run();bad.pop("label")
+                page.locator("#reviewedFile").set_input_files({"name":"TEST-nonlabelled.json","mimeType":"application/json","buffer":json.dumps(bad).encode()})
+                expect(page.locator("#realNotice")).to_contain_text("REAL DATA LOADED, LOCAL ONLY")
+                expect(page.locator("#leadCount")).to_contain_text("1,800")
+                page.locator("#clearReviewed").click();expect(page.locator("#realNotice")).to_be_hidden()
+                bad=test_fixture_run();bad["version"]="TEST-wrong-version"
+                page.locator("#reviewedFile").set_input_files({"name":"TEST-invalid.json","mimeType":"application/json","buffer":json.dumps(bad).encode()})
+                expect(page.locator("#importStatus")).to_contain_text("Unsupported matcher version")
+                page.locator("#loadReviewedTest").click();expect(page.locator("#leadCount")).to_contain_text("4 TEST groups")
+                page.reload();expect(page.locator("#leadCount")).to_contain_text("1,800")
+                expect(page.locator("#realNotice")).to_be_hidden()
                 for route in ("today","leads","case","review","score","explorer","pipeline","compliance","settings"):
                     page.locator("#nav button[data-route="+route+"]").click();expect(page.locator("#"+route)).to_be_visible();expect(page.locator(".banner")).to_contain_text(BANNER);expect(page.locator(".banner")).to_contain_text(MODEL);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Horizontal page overflow"
                 assert not denied and not errors,"Unexpected browser request or JS error"

@@ -7,6 +7,7 @@ from pilot_store import PilotStore
 from phase2_desk import Phase2Desk,guard
 from recovery_score_v3 import cfg_load,expected_value,cent
 from screening_floors import screening_floors
+from business_archive_match import test_fixture_run
 from scripts.repo_hygiene import candidates,EMAIL,ID,ID_CONTEXT
 ROOT=Path(__file__).resolve().parent
 FILES={"index.html","sprint5.css","sprint5.js","data.js"}
@@ -40,7 +41,7 @@ def data():
     v1=json.loads((ROOT/"california-readiness.json").read_text())
     if bands["display_band_count"]!=sum(x["count"] for x in v1["groups"]) or bands["aggregate_cash_cents"]!=sum(x["cash_cents"] for x in v1["groups"]) or sum(x["count"] for x in bands["bands"])!=bands["display_band_count"] or abs(sum(x["display_cash_usd"] for x in bands["bands"])*100-bands["aggregate_cash_cents"])>400:raise ValueError("Aggregate reconciliation failed")
     floors={x["segment"]:x["base_floor_cents"] for x in screening_floors()["ranges"] if x["base_floor_cents"] is not None}
-    return {"mode":"TEST","production_activation":False,"rows":rows,"historical_bands":bands["bands"],"floor_presets_cents":floors}
+    return {"mode":"TEST","production_activation":False,"rows":rows,"historical_bands":bands["bands"],"floor_presets_cents":floors,"assumptions":cfg,"reviewed_sample":test_fixture_run(),"real_import_allowed":False}
 def scan(dest):
     if set(p.name for p in dest.iterdir())!=FILES:raise ValueError("Unexpected sprint asset")
     for n in FILES:
@@ -53,6 +54,7 @@ def scan(dest):
     if not raw.startswith(PREFIX) or not raw.endswith(";\n"):raise ValueError("Invalid data envelope")
     d=json.loads(raw[len(PREFIX):-2])
     if d["mode"]!="TEST" or d["production_activation"] is not False or len(d["rows"])!=1800:raise ValueError("Invalid seed")
+    if d["assumptions"]!=cfg_load() or d["reviewed_sample"]!=test_fixture_run() or d["real_import_allowed"] is not False:raise ValueError("Unexpected assumption or import config")
     seen=set()
     for i,r in enumerate(d["rows"],1):
         if r["display_name"]!=f"TEST Owner {i:04d}" or not re.fullmatch(r"TEST-G-[0-9]{6}",r["group_id"]) or r["group_id"] in seen:raise ValueError("Invalid TEST identity")
@@ -69,5 +71,7 @@ def build(dest):
         (dest/n).write_bytes((ROOT/src).read_bytes())
     (dest/"data.js").write_text(PREFIX+json.dumps(d,ensure_ascii=True,separators=(",",":"))+";\n")
     scan(dest)
+    import hashlib
+    for n in sorted(FILES):print("SPRINT5 ASSET "+n+" sha256="+hashlib.sha256((dest/n).read_bytes()).hexdigest())
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--output",type=Path,required=True);build(p.parse_args().output)

@@ -1,6 +1,9 @@
 import unittest,tempfile,json
 from pathlib import Path
 from sprint5_build import build,scan,data
+from recovery_score_v3 import cfg_load
+from screening_floors import screening_floors
+from business_archive_match import test_fixture_run
 class Sprint5Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):cls.d=data()
@@ -13,9 +16,22 @@ class Sprint5Tests(unittest.TestCase):
         self.assertTrue(all("role_mailbox" not in r["contact"] for r in self.d["rows"]))
     def test_bands_and_presets(self):
         self.assertEqual(sum(b["count"] for b in self.d["historical_bands"]),3364790)
-        self.assertEqual(self.d["floor_presets_cents"]["small_business"],196594)
+        self.assertEqual(self.d["floor_presets_cents"],{r["segment"]:r["base_floor_cents"] for r in screening_floors()["ranges"] if r["base_floor_cents"] is not None})
     def test_build_and_tamper(self):
         with tempfile.TemporaryDirectory() as tmp:
             dest=Path(tmp)/"preview";build(dest)
             with (dest/"data.js").open("a") as f:f.write("role"+chr(64)+"example.com")
             with self.assertRaisesRegex(ValueError,"PII candidate"):scan(dest)
+
+    def test_canonical_assumptions_and_docs(self):
+        c=cfg_load()
+        self.assertEqual(self.d["assumptions"],c)
+        block=Path("SCORING.md").read_text().split("<!-- ASSUMPTIONS:BEGIN -->\n"+chr(96)*3+"json\n",1)[1].split("\n"+chr(96)*3+"\n<!-- ASSUMPTIONS:END -->",1)[0]
+        self.assertEqual(json.loads(block),c)
+        for r in self.d["rows"]:
+            m=r["model"];a=c["segments"][r["segment"]]
+            self.assertEqual(m["fee_rate"],c["fee_rate"])
+            for k in ("research_cents","outreach_cents","support_cents"):self.assertEqual(m[k],a[k])
+            self.assertEqual(m["response_probability"],a["response"])
+        self.assertEqual(self.d["reviewed_sample"],test_fixture_run())
+        self.assertFalse(self.d["real_import_allowed"])
