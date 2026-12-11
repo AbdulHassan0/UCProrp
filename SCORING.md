@@ -46,3 +46,165 @@ Both snapshot_date fields null; processed_at is processing time, not archive pub
 - Current archive contents, actual snapshot age, row-level v1-v2 migrations, owner-type/amount cross-tabs, max fee by owner segment, independent owner classifier benchmark. A-02 and green hygiene CI needed.
 - No automatic inference of size from names or suffixes, no real archive read in this pass.
 - Phase 2 CI pending; prior CI proves existing tests only.
+
+## Canonical TEST assumptions (generated from TEST-ev-config.json)
+The JSON block below is a checked projection of the sole rates/costs config. Do not edit independently. All rates are assumptions, not measured outcomes. The demo embeds this same config, with row-specific adjustments calculated by the v3 engine.
+<!-- ASSUMPTIONS:BEGIN -->
+```json
+{
+  "schema_version": "ca-owner-ev-v3",
+  "mode": "TEST",
+  "fee_rate": "0.10",
+  "max_snapshot_age_days": 30,
+  "source": "ASSUMPTION — owner brief fee ceiling and uncalibrated planning inputs, 2026-12-09; no observed outcome estimates",
+  "segments": {
+    "small_business": {
+      "contact": "0.65",
+      "response": "0.20",
+      "approved": "0.70",
+      "research_cents": 250,
+      "outreach_cents": 125,
+      "support_cents": 2200
+    },
+    "individual": {
+      "contact": "0.20",
+      "response": "0.25",
+      "approved": "0.65",
+      "research_cents": 200,
+      "outreach_cents": 100,
+      "support_cents": 2200
+    },
+    "large_business": {
+      "contact": "0.35",
+      "response": "0.12",
+      "approved": "0.75",
+      "research_cents": 400,
+      "outreach_cents": 150,
+      "support_cents": 2500
+    },
+    "estate": {
+      "contact": "0.10",
+      "response": "0.15",
+      "approved": "0.25",
+      "research_cents": 700,
+      "outreach_cents": 150,
+      "support_cents": 4000
+    },
+    "unknown": {
+      "contact": "0.00",
+      "response": "0.00",
+      "approved": "0.00",
+      "research_cents": 350,
+      "outreach_cents": 0,
+      "support_cents": 0
+    },
+    "institutional": {
+      "contact": "0.00",
+      "response": "0.00",
+      "approved": "0.00",
+      "research_cents": 0,
+      "outreach_cents": 0,
+      "support_cents": 0
+    }
+  },
+  "multipliers": {
+    "suspended_approved": "0.45",
+    "dissolved_approved": "0.25",
+    "merged_approved": "0.40",
+    "unknown_status_approved": "0.40",
+    "weak_address_contact": "0.65",
+    "unknown_holder_approved": "0.80",
+    "old_report_approved": "0.80",
+    "old_report_days": 1825,
+    "multiple_owner_approved": "0.65",
+    "non_direct_type_approved": "0.75",
+    "securities_approved": "0.50",
+    "unknown_report_approved": "0.80"
+  },
+  "distribution": "Rank eligible owner groups by EV (descending), v2 max as secondary, then opaque group ID. 10 nearly equal ordinal tiers; excluded groups score null; exact ties may span tiers and are flagged.",
+  "outreach_channels": {
+    "source": "ASSUMPTION — 2026-12-09 planning only; no approved outreach channel. One attempted contact per matched eligible group, labor/material estimates not measured.",
+    "legacy": {
+      "basis": "successful_contact",
+      "approved": false,
+      "description": "Phase 2 regression; segment-specific outreach_cents"
+    },
+    "consented_email": {
+      "basis": "attempt",
+      "cost_cents": 132,
+      "approved": false,
+      "description": "$1.25 assumed labor + $0.07 mailbox allocation at 100 consented attempts/month; excludes domain"
+    },
+    "postal_business": {
+      "basis": "attempt",
+      "cost_cents": 207,
+      "approved": false,
+      "description": "$0.82 USPS 1 oz + $0.25 assumed materials + $1.00 labor"
+    },
+    "own_domain": {
+      "basis": "attempt",
+      "cost_cents": 154,
+      "approved": false,
+      "description": "$1.25 labor + $0.29 illustrative infrastructure allocation at 100 attempts; not a hosting quote or permission"
+    },
+    "ses_consented": {
+      "basis": "attempt",
+      "cost_cents": 126,
+      "approved": false,
+      "description": "$1.25 labor + conservative $0.01 allocated delivery; actual usage pricing separately documented"
+    }
+  },
+  "screening_floor_grid": {
+    "source": "ASSUMPTION — 2026-12-09; sensitivity grid, overhead/volume reused from portfolio_assumptions, not measured channel performance or real value distribution",
+    "scenarios": {
+      "low": {
+        "match": "0.10",
+        "probability_multiplier": "0.80"
+      },
+      "base": {
+        "match": "0.30",
+        "probability_multiplier": "1.00"
+      },
+      "high": {
+        "match": "0.60",
+        "probability_multiplier": "1.20"
+      }
+    },
+    "channels": {
+      "small_business": "postal_business",
+      "large_business": "postal_business",
+      "individual": "consented_email"
+    }
+  },
+  "portfolio_assumptions": {
+    "source": "ASSUMPTION — 2026-12-09; illustrative only, not quotes or approved spend",
+    "individual_acquisition_cents_per_screened_consented_group": 500,
+    "monthly_overhead_cents": {
+      "attorney": 10000,
+      "hosting": 2880,
+      "registration": 1000
+    },
+    "segments": {
+      "small_business": {
+        "monthly_screened_groups": 60,
+        "value_cents": 500000,
+        "match": "0.30",
+        "channel": "postal_business"
+      },
+      "individual": {
+        "monthly_screened_groups": 30,
+        "value_cents": 500000,
+        "match": "0.30",
+        "channel": "consented_email"
+      },
+      "large_business": {
+        "monthly_screened_groups": 10,
+        "value_cents": 1000000,
+        "match": "0.30",
+        "channel": "postal_business"
+      }
+    }
+  }
+}
+```
+<!-- ASSUMPTIONS:END -->

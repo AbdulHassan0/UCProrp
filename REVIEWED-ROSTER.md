@@ -25,3 +25,6 @@ mkdir -p private_reports
 python business_archive_match.py --test-fixtures --output private_reports/TEST-reviewed-matches.json --confirm-private
 ```
 Expected 9 rows, 4 roster entries, 1 conflicting property held, 5 matches with score 10, small-first round robin order 1,3,2,5,4; one pending excluded, one exact duplicate collapsed, one conflicting ID excluded. TEST output includes label TEST and source TEST synthetic reviewed business matches, version procovery-reviewed-business-list-v1; accepted by Claim Assistant. Fixed fictional review date 2026-12-09, not real evidence. Output exclusive-create, no overwrite. No owner-level real data, no networking.
+
+## TEST roster helper
+The Sprint workspace generates the exact eight-field matcher array as reviewed-roster.json. Fictional entity ID and verifier initials are retained in a separate downloadable TEST review log, not passed into the matcher. Requires two reserved source hosts, explicit TEST review confirmation and a date in the last 90 days. No real verification, sanctioned source access or matcher execution on arbitrary inputs; fixed TEST matcher remains the only approved run.

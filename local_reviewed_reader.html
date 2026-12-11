@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"><title>Procovery private local reader</title><style>
+:root{font:16px/1.5 system-ui;color:#18342e;background:#f1f5f3}body{max-width:1100px;margin:auto;padding:20px}header,section{background:white;border:1px solid #dce6df;border-radius:12px;padding:18px;margin:12px 0}h1,h2{margin:0 0 10px}button,input{font:inherit;padding:8px;margin:4px;max-width:95%}button{background:#086b58;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}#banner{background:#ffe4a0;color:#443000;padding:12px;font-weight:bold;position:sticky;top:0;z-index:2}#status{color:#435c52}#rows{display:grid;gap:6px}#rows button{text-align:left;overflow-wrap:anywhere}#detail{overflow-wrap:anywhere}[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap}label{display:block}small{color:#526860}</style></head><body>
+<header><h1>Procovery · private local reader</h1><p>A-07 local rendering only. This separate file is not the public demo. Do not serve it on a hosted origin. No export, outreach, filing, lookup or archive access.</p><label>Reviewed matcher JSON <input type="file" id="file" accept=".json,application/json" autocomplete="off" disabled></label><button id="clear" disabled>Clear data</button><p id="status" role="status">Checking local origin…</p></header>
+<div id="banner" role="alert" hidden>REAL DATA LOADED, LOCAL ONLY</div>
+<nav id="nav" hidden><button id="leads">Leads</button><button id="case">Case</button></nav>
+<section id="list" hidden><h2>Reviewed matches</h2><p>Exact organization/city/state grouping, listed cash only. All held for independent review; no probability or eligibility inferred.</p><div id="rows"></div><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></section>
+<section id="detail" hidden><h2 id="title"></h2><p id="summary"></p><div id="properties"></div><h3>Contact stages</h3><div id="evidence"></div><p>Owner authority, consent, entitlement and actual signature remain unverified. No submission occurs here.</p></section>
+<script>
+"use strict";
+(()=>{
+const $=id=>document.getElementById(id),node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
+const local=location.protocol==="file:"||(["http:","https:"].includes(location.protocol)&&location.hostname==="localhost");
+const topFields=["version","source","rows_scanned","roster_count","conflicts_excluded","claims","snapshot_date","owner_contact_records_exported"];
+const claimFields=["id","name","city","state","cents","type","owners","pending","paid","shares","score","size","entity_source","size_source","reviewed_on"];
+const sameKeys=(v,keys)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
+const safeInt=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
+const plain=(v,max)=>typeof v==="string"&&v.length>0&&v.length<=max&&v.trim()===v&&!/[\u0000-\u001f\u007f]/.test(v);
+function cleanURL(v){if(!plain(v,500))return false;try{const u=new URL(v);return u.protocol==="https:"&&!!u.hostname&&!u.username&&!u.password&&!u.search&&!u.hash}catch{return false}}
+function date(v){if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+"T00:00:00Z");return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v}
+function validate(d){
+ if(!sameKeys(d,topFields)||d.version!=="procovery-reviewed-business-list-v1"||d.source!=="local California archive and operator-reviewed organization roster"||d.owner_contact_records_exported!==0||!safeInt(d.rows_scanned)||!safeInt(d.roster_count,10000)||d.roster_count<1||!safeInt(d.conflicts_excluded)||!(d.snapshot_date===null||date(d.snapshot_date))||!Array.isArray(d.claims)||d.claims.length>10000||d.claims.length>d.rows_scanned)throw Error("Invalid reviewed matcher envelope");
+ const seen=new Set(),groups=new Map();
+ for(const p of d.claims){
+  if(!sameKeys(p,claimFields)||typeof p.id!=="string"||!/^(?:0|[1-9][0-9]{0,23})$/.test(p.id)||seen.has(p.id)||!plain(p.name,160)||!plain(p.city,80)||!/^[A-Z]{2}$/.test(p.state)||!safeInt(p.cents,10000000000000)||p.cents<=0||!plain(p.type,80)||p.owners!==1||p.pending!==0||p.paid!==0||p.shares!==false||p.score!==10||!["small","large","unknown","agency"].includes(p.size)||!cleanURL(p.entity_source)||!(p.size==="unknown"?p.size_source===null:cleanURL(p.size_source))||!date(p.reviewed_on))throw Error("Invalid or duplicate reviewed property");
+  seen.add(p.id);const k=JSON.stringify([p.name.toUpperCase().replace(/\s+/g," "),p.city.toUpperCase().replace(/\s+/g," "),p.state]);
+  if(!groups.has(k))groups.set(k,{name:p.name,city:p.city,state:p.state,size:p.size,items:[],total:0});
+  const g=groups.get(k);if(g.size!==p.size||g.items.length&&["entity_source","size_source","reviewed_on"].some(f=>g.items[0][f]!==p[f]))throw Error("Inconsistent organization evidence");
+  g.items.push(p);g.total+=p.cents;if(!safeInt(g.total))throw Error("Invalid grouped cash total");
+ }
+ if(groups.size>d.roster_count)throw Error("Invalid roster count");
+ return [...groups.values()];
+}
+let groups=[],selected=-1,page=0,epoch=0;
+const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(v/100);
+function clear(message="No records loaded."){
+ epoch++;groups=[];selected=-1;page=0;$("file").value="";$("banner").hidden=true;$("nav").hidden=true;$("list").hidden=true;$("detail").hidden=true;$("rows").replaceChildren();$("properties").replaceChildren();$("evidence").replaceChildren();$("title").textContent=$("summary").textContent=$("page").textContent="";$("clear").disabled=true;$("status").textContent=message;
+}
+function showList(){
+ if(!local||$("banner").hidden)return;$("list").hidden=false;$("detail").hidden=true;$("rows").replaceChildren();
+ const last=Math.max(0,Math.ceil(groups.length/25)-1);page=Math.max(0,Math.min(last,page));
+ groups.slice(page*25,page*25+25).forEach((g,i)=>{const b=node("button",g.name+" · "+g.city+", "+g.state+" · "+money(g.total)+" · Held");b.onclick=()=>{selected=page*25+i;showCase()};$("rows").append(b)});
+ if(!groups.length)$("rows").append(node("p","No matching properties."));
+ $("page").textContent="Page "+(page+1)+" of "+(last+1);$("prev").disabled=page===0;$("next").disabled=page===last;
+}
+function showCase(){
+ if(!local||$("banner").hidden)return;if(selected<0||!groups[selected]){showList();return}
+ const g=groups[selected];$("list").hidden=true;$("detail").hidden=false;$("title").textContent=g.name;$("summary").textContent=g.city+", "+g.state+" · "+g.size+" · "+money(g.total)+" listed cash · Held";
+ $("properties").replaceChildren(...g.items.map(p=>node("p",p.id+" · "+p.type+" · "+money(p.cents))));
+ const e=g.items[0];$("evidence").replaceChildren(...["Entity — review: "+e.entity_source,"Authority — review: not established","Channels — abstain: no contact records in matcher output","Verification — review: "+(e.size_source||"no size evidence")+" · reviewed "+e.reviewed_on,"Routing — blocked: independent review required"].map(x=>node("p",x)));
+}
+async function load(){
+ if(!local){clear("Hosted origin refused.");return}
+ const f=$("file").files[0];if(!f)return;clear("Reading local file…");const token=epoch;
+ try{if(f.size>10*1024*1024)throw Error("Size limit");let parsed;try{parsed=JSON.parse(await f.text())}catch{throw Error("JSON parse failed")}
+ if(token!==epoch)return;const validated=validate(parsed);if(token!==epoch)return;groups=validated;selected=groups.length?0:-1;page=0;$("banner").hidden=false;$("nav").hidden=false;$("clear").disabled=false;$("status").textContent="Local reviewed matches loaded. No records are sent or stored.";showList();
+ }catch{if(token===epoch)clear("Invalid reviewed matcher JSON; no records retained.")}
+}
+$("clear").onclick=()=>clear();$("file").onchange=load;$("leads").onclick=showList;$("case").onclick=showCase;$("prev").onclick=()=>{page--;showList()};$("next").onclick=()=>{page++;showList()};
+window.addEventListener("pagehide",()=>clear());window.addEventListener("pageshow",e=>{if(e.persisted)clear()});
+if(local){$("file").disabled=false;clear()}else{clear("Hosted origin refused. Open the separate file directly or on localhost.");$("file").disabled=true}
+})();
+</script></body></html>

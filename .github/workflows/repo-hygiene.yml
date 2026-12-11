@@ -1,7 +1,7 @@
 name: Blocking new-commit and current-tree hygiene
 on:
   push:
-    branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4, procovery-ci-triage]
+    branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4, procovery-ci-triage, procovery-sprint5]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
