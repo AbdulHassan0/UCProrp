@@ -1,0 +1,51 @@
+name: procovery-private
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: procovery
+      POSTGRES_USER: procovery
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets: [pg_password]
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["database:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","procovery","-d","procovery"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+  operator:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets: [operator_password,pg_password,document_key]
+    environment:
+      PGHOST: 127.0.0.1
+      PGPORT: '55432'
+      PGUSER: procovery
+      PGDATABASE: procovery
+      PRODUCTION_ACTIVATION: 'false'
+    volumes:
+      - ${PROCOVERY_STATE_DIR:?set private operator state directory}:/state
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        export RECOVERYDESK_PASSWORD="$$(cat /run/secrets/operator_password)"
+        export PGPASSWORD="$$(cat /run/secrets/pg_password)"
+        exec python private_server.py --db /state/operator.sqlite3
+volumes:
+  database:
+secrets:
+  pg_password:
+    file: ${PG_PASSWORD_FILE:?set external secret file}
+  operator_password:
+    file: ${OPERATOR_PASSWORD_FILE:?set external secret file}
+  document_key:
+    file: ${DOCUMENT_KEY_FILE:?set external Fernet key file}

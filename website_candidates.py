@@ -24,6 +24,8 @@ class Wikidata:
         self.wait=wait
         self.opener=urllib.request.build_opener(NoRedirect())
     def request(self,params):
+        from hygiene_gate import require_operational_data
+        require_operational_data()
         self.wait(6)
         url=API+"?"+urllib.parse.urlencode(params|{"format":"json","maxlag":5})
         req=urllib.request.Request(url,headers={"User-Agent":self.ua,"Accept":"application/json"})
@@ -91,6 +93,8 @@ def main():
     p.add_argument("--city",required=True)
     p.add_argument("--output",required=True)
     args=p.parse_args()
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     client=Wikidata(os.environ.get("WIKIDATA_CONTACT"))
     records=candidate_search(args.company,args.city,client.request)
     write_private(args.output,{"source":"Wikidata","records":records,"automatic_approvals":0})

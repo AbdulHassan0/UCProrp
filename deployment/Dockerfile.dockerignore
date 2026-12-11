@@ -1,0 +1,13 @@
+**
+!/*.py
+!/*.html
+!/*.css
+!/phase2.js
+!/TEST-ev-config.json
+!/hygiene-gate.json
+!/california-readiness.json
+!/california-readiness-v2.json
+!/california-investigator-agreement.md
+!/deployment/
+!/deployment/document_vault.py
+!/deployment/Dockerfile

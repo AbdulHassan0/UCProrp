@@ -23,6 +23,7 @@ from work_desk import WorkDesk
 from california_reports import CaliforniaReports
 from california_plans import CaliforniaPlans
 from claim_queue import ClaimQueue
+from phase2_desk import Phase2Desk, get_query
 from california_readiness import readiness, VERSION as READINESS_VERSION
 
 MAX_BODY=64*1024
@@ -77,6 +78,7 @@ def dispatch(store, data):
     return {"ok":True,**(result if isinstance(result,dict) else {})}
 
 def make_server(store,password,port=8765):
+    if os.environ.get("PRODUCTION_ACTIVATION","false")!="false":raise ValueError("Production activation is disabled")
     if not isinstance(password,str) or len(password)<16: raise ValueError("Password must be at least 16 characters")
     expected=("operator:"+password).encode("utf-8")
     page=Path(__file__).with_name("operator.html").read_bytes()
@@ -98,6 +100,8 @@ def make_server(store,password,port=8765):
     assistant_page=Path(__file__).with_name('claim-assistant.html').read_bytes().replace(b'href="./"',b'href="/california"').replace(b'href="recovery-score.html"',b'href="/recovery-score"').replace(b'href="california-claim.html"',b'href="https://claimit.ca.gov/"')
     desk_page=Path(__file__).with_name('workdesk.html').read_bytes()
     owners_page=Path(__file__).with_name('owners.html').read_bytes()
+    phase2=Phase2Desk(store)
+    phase2_assets={route:(Path(__file__).with_name(name).read_bytes(),mime) for route,name,mime in (("/phase2","phase2.html","text/html; charset=utf-8"),("/phase2.css","phase2.css","text/css; charset=utf-8"),("/phase2.js","phase2.js","application/javascript; charset=utf-8"))}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass  # Never log request contents or credentials.
         def send_bytes(self,status,body,content_type,challenge=False):
@@ -131,6 +135,18 @@ def make_server(store,password,port=8765):
             if not self.allowed(): return
             path=urlsplit(self.path).path
             if path=="/": self.send_bytes(200,page,"text/html; charset=utf-8")
+            elif path in phase2_assets:
+                body,mime=phase2_assets[path];self.send_bytes(200,body,mime)
+            elif path in ("/api/phase2/summary","/api/phase2/leads","/api/phase2/case"):
+                try:
+                    q=get_query(urlsplit(self.path).query)
+                    if path.endswith("/summary") and not q:result=phase2.summary()
+                    elif path.endswith("/leads"):result=phase2.list(q)
+                    elif path.endswith("/case") and set(q)=={"id"}:result=phase2.detail(q["id"])
+                    else:raise ValueError("Invalid TEST query")
+                    self.send_json(200,result)
+                except (ValueError,TypeError,KeyError):self.send_json(400,{"error":"Invalid TEST query or case"})
+                except Exception:self.send_json(500,{"error":"TEST query failed; no details exposed"})
             elif path=="/claim-queue": self.send_bytes(200,queue_page,"text/html; charset=utf-8")
             elif path=="/api/claim-queue": self.send_json(200,queue.snapshot())
             elif path=="/california/cases": self.send_bytes(200,ca_plans_page,"text/html; charset=utf-8")
@@ -160,7 +176,7 @@ def make_server(store,password,port=8765):
             else: self.send_json(404,{"error":"Unknown route"})
         def do_POST(self):
             if not self.allowed(): return
-            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score","/api/california/cases","/api/correspondence","/api/claim-queue"):
+            if self.path not in ("/api/action","/api/research","/api/owners","/api/desk","/api/california","/api/california/score","/api/california/cases","/api/correspondence","/api/claim-queue","/api/phase2/action"):
                 self.send_json(404,{"error":"Unknown route"});return
             if self.headers.get("Origin")!=f"http://127.0.0.1:{self.server.server_port}":
                 self.send_json(403,{"error":"Same-origin request required"});return
@@ -175,7 +191,16 @@ def make_server(store,password,port=8765):
                 raw=self.rfile.read(n)
                 if len(raw)!=n:raise ValueError("Incomplete request")
                 data=json.loads(raw,parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid JSON number")))
-                if self.path=="/api/claim-queue":
+                restricted = {
+                    "/api/claim-queue": {"agreement", "draft"},
+                    "/api/correspondence": {"prepare", "draft", "reported_sent"},
+                }
+                if (isinstance(data, dict) and data.get("action") in restricted.get(self.path, ())
+                        and os.environ.get("PRODUCTION_ACTIVATION", "false") != "true"):
+                    raise ValueError("Production activation is disabled")
+                if self.path=="/api/phase2/action":
+                    result=phase2.action(data)
+                elif self.path=="/api/claim-queue":
                     if not isinstance(data,dict):raise ValueError("Expected object")
                     action=data.get("action")
                     if action=="add" and set(data)=={"action","assessment"} and isinstance(data["assessment"],dict):
@@ -184,7 +209,14 @@ def make_server(store,password,port=8765):
                         result=queue.next()
                     elif action=="confirm_step" and set(data)=={"action","id","confirmed","step"}:
                         result=queue.action(data["id"],action,data["confirmed"],data["step"])
-                    elif action in ("draft","skip","withdraw") and set(data)=={"action","id","confirmed"}:
+                    elif action=="record_publication" and set(data)=={
+                        "action","id","confirmed","publication_date","source","controller_possession"
+                    }:
+                        result=queue.record_publication(
+                            data["id"],data["confirmed"],data["publication_date"],
+                            data["source"],data["controller_possession"],
+                        )
+                    elif action in ("agreement","draft","skip","withdraw") and set(data)=={"action","id","confirmed"}:
                         result=queue.action(data["id"],action,data["confirmed"])
                     else:raise ValueError("Unsupported queue action or fields")
                 elif self.path=="/api/correspondence":
@@ -195,8 +227,8 @@ def make_server(store,password,port=8765):
                         if set(data)!=fields:raise ValueError("Unexpected review fields")
                         result=correspondence.review(eid,data["legal_entity"],data["official_site"],data["published_role"],data["independent_source"],data["confirmed"])
                     elif action=="start":
-                        if set(data)!={"action","id","requested","channel_confirmed","free_option"}:raise ValueError("Unexpected request fields")
-                        result=correspondence.start(eid,data["requested"],data["channel_confirmed"],data["free_option"])
+                        if set(data)!={"action","id","requested","channel_confirmed","free_option","claim_id"}:raise ValueError("Unexpected request fields")
+                        result=correspondence.start(eid,data["requested"],data["channel_confirmed"],data["free_option"],data["claim_id"])
                     elif action=="draft":
                         if set(data)!={"action","id","confirmed"} or data["confirmed"] is not True:raise ValueError("Explicit draft review required")
                         result=correspondence.draft(eid)

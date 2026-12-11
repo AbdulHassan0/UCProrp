@@ -1,0 +1,125 @@
+name: Blocking new-commit and current-tree hygiene
+on:
+  push:
+    branches: [main, procovery-autonomous, procovery-phase2, procovery-phase3, procovery-phase4, procovery-ci-triage, procovery-sprint5]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+concurrency:
+  group: hygiene-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  stack-policy:
+    runs-on: ubuntu-latest
+    outputs:
+      run_scan: ${{ steps.policy.outputs.run_scan }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - id: policy
+        run: python3 scripts/stack_policy.py
+  prospective:
+    needs: stack-policy
+    if: needs.stack-policy.outputs.run_scan == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PRODUCTION_ACTIVATION: 'false'
+      CUTOFF: dbbd07f9f653e494f4bd139a2bf0bc33e62ee0bb
+      EVENT_BEFORE: ${{ github.event.before }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve prospective range
+        id: range
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          if git cat-file -e "$CUTOFF^{commit}" 2>/dev/null && git merge-base --is-ancestor "$CUTOFF" "$head"; then
+            base="$CUTOFF"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            [[ "$PR_BASE" =~ ^[0-9a-f]{40}$ ]]
+            base=$(git merge-base "$PR_BASE" "$head")
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]]
+            git cat-file -e "$EVENT_BEFORE^{commit}"
+            base="$EVENT_BEFORE"
+          else
+            echo 'No trusted prospective range; refusing scan.'; exit 1
+          fi
+          git merge-base --is-ancestor "$base" "$head"
+          printf 'base=%s\nhead=%s\n' "$base" "$head" >> "$GITHUB_OUTPUT"
+          echo 'Prospective range resolved; historical gate remains pending.'
+      - name: Check scanner and ignore coverage
+        run: |
+          set -euo pipefail
+          python3 scripts/repo_hygiene.py self-test
+          python3 -m unittest test_new_hygiene -v
+          for sample in private_data/TEST.sqlite private/TEST.txt ledger/TEST.json labeled_sets/TEST.csv .env .env.TEST; do
+            git check-ignore --no-index -q "$sample"
+          done
+          echo 'TEST ignore coverage passed (6 paths)'
+      - name: Scan new commit occurrences (redacted)
+        id: pii
+        continue-on-error: true
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: python3 scripts/repo_hygiene.py new --base "$BASE" --head "$HEAD_SHA"
+      - name: Current tree PII scan (blocking)
+        id: tree
+        continue-on-error: true
+        env:
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: python3 scripts/repo_hygiene.py tree --head "$HEAD_SHA"
+      - name: Gitleaks current tree (blocking)
+        id: tree_secrets
+        continue-on-error: true
+        run: |
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1
+          docker run --rm --network none -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 dir /repo --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+      - name: Gitleaks prospective commit range only
+        id: secrets
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.range.outputs.base }}
+          HEAD_SHA: ${{ steps.range.outputs.head }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1 || { echo 'Gitleaks image unavailable'; exit 2; }
+          set +e
+          docker run --rm --network none -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --log-opts="$BASE..$HEAD_SHA --full-history --diff-merges=first-parent" --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+          rc=$?
+          set -e
+          case "$rc" in
+            0) echo 'Gitleaks new commits: no candidates detected';;
+            42) echo 'Gitleaks new commits: private review required'; exit 1;;
+            *) echo 'Gitleaks scan incomplete'; exit 2;;
+          esac
+      - name: TEST native pre-commit hook
+        id: hook
+        continue-on-error: true
+        shell: bash
+        run: bash scripts/test_hygiene_hook.sh
+      - name: Fail closed for prospective changes
+        if: always()
+        env:
+          PII_RESULT: ${{ steps.pii.outcome }}
+          SECRET_RESULT: ${{ steps.secrets.outcome }}
+          TREE_RESULT: ${{ steps.tree.outcome }}
+          TREE_SECRET_RESULT: ${{ steps.tree_secrets.outcome }}
+          HOOK_RESULT: ${{ steps.hook.outcome }}
+        run: |
+          echo 'Historical data gate: PENDING_A02 (not evaluated; not cleared).'
+          test "$PII_RESULT" = success && test "$SECRET_RESULT" = success && test "$HOOK_RESULT" = success && test "$TREE_RESULT" = success && test "$TREE_SECRET_RESULT" = success

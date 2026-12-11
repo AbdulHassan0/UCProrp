@@ -3,13 +3,13 @@ from contact_discovery import discover
 
 class DiscoveryTests(unittest.TestCase):
     def setUp(self):
-        self.directory=[dict(company="Demo Alpha",city="Houston",url="https://alpha.example/",approved=True,evidence="Fixture")]
+        self.directory=[dict(company="TEST Owner 0008",city="Houston",url="https://alpha.example/",approved=True,evidence="Fixture")]
     def run_lookup(self,pages,permission=True,directory=None):
         self.calls=[]
         def getter(url):
             self.calls.append(url)
             return pages.get(url,(404,""))
-        return discover("Demo Alpha","Houston",self.directory if directory is None else directory,permission,getter,lambda _:None)
+        return discover("TEST Owner 0008","Houston",self.directory if directory is None else directory,permission,getter,lambda _:None)
     def test_find(self):
         r=self.run_lookup({"https://alpha.example/contact":(200,"<p>finance@alpha.example</p>")})
         self.assertEqual(r["contacts"][0]["email"],"finance@alpha.example")
