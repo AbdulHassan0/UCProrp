@@ -1,6 +1,6 @@
 import hashlib,re,tempfile,unittest
 from pathlib import Path
-from build_safe_pages import assemble,verify_layout,scan_bytes,git_blob,OFFICIAL_STATE_PHONES,ROOT_BLOBS
+from build_safe_pages import assemble,verify_layout,scan_bytes,git_blob,OFFICIAL_STATE_PHONES,ROOT_BLOBS,PREVIEW_SHA256,ROUTES
 class PagesSafetyTests(unittest.TestCase):
     def test_manual_only_trigger_and_guard(self):
         s=Path(".github/workflows/pages.yml").read_text()
@@ -65,3 +65,13 @@ class PagesSafetyTests(unittest.TestCase):
         self.assertEqual(scan_bytes("test.js",field+b'"TEST Owner 0001"'),{})
         self.assertIn("structured_name",scan_bytes("test.js",field+b'"TEST Owner invalid"'))
         self.assertIn("legacy_case_name",scan_bytes("test.js",b'{na'+b'me:"TEST Legacy",id:"TEST"}'))
+
+    def test_sprint5_manifest_and_manual_path(self):
+        self.assertEqual(set(PREVIEW_SHA256),{"index.html","data.js","sprint5.css","sprint5.js"})
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}",v) for v in PREVIEW_SHA256.values()))
+        self.assertEqual(len(ROUTES),9)
+        action=Path(".github/actions/prepare-safe-pages/action.yml").read_text()
+        self.assertIn("run-id: '48771455439'",action)
+        self.assertIn("name: TEST-sprint5-static-preview",action)
+        self.assertIn("Blocking PII and external-resource scan",action)
+        self.assertIn("Blocking Gitleaks scan",action)
