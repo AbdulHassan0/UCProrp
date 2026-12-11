@@ -69,9 +69,9 @@ class PagesSafetyTests(unittest.TestCase):
     def test_sprint5_manifest_and_manual_path(self):
         self.assertEqual(set(PREVIEW_SHA256),{"index.html","data.js","sprint5.css","sprint5.js"})
         self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}",v) for v in PREVIEW_SHA256.values()))
-        self.assertEqual(len(ROUTES),9)
+        self.assertEqual(len(ROUTES),10)
         action=Path(".github/actions/prepare-safe-pages/action.yml").read_text()
-        self.assertIn("run-id: '48771455439'",action)
+        self.assertIn("run-id: '48791406715'",action)
         self.assertIn("name: TEST-sprint5-static-preview",action)
         self.assertIn("Blocking PII and external-resource scan",action)
         self.assertIn("Blocking Gitleaks scan",action)

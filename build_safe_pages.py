@@ -17,16 +17,16 @@ ROOT_BLOBS={
 REVIEWED_ROOT_FILES={'claim-assistant.html'}
 # No official state phone occurs in the old assistant. No exceptions granted.
 OFFICIAL_STATE_PHONES={}
-# Verified Sprint 5 build e4b4e4b2; run 48771455439, artifact 16515642669.
+# Verified Sprint 5 build ada32cdf; run 48791406715, artifact 16524897756.
 PREVIEW_SHA256={
     "data.js":"366c13494b388c21d05255d05342bb0a03afc1f56b43406338d4690c2f63336a",
-    "index.html":"1a9a0ce9bf54b978d7f70bf880b69295438928f49db79afbaa7a5c2c248361cf",
-    "sprint5.css":"d3bfbebd15ea4f8d41a37774483658c17c4b6acc1bd667540a1c6aacf139c809",
-    "sprint5.js":"67ef83c59f1289e91ed05eb55305b54d90704a3ac72ccd297d29a4a766ad711f",
+    "index.html":"143d835733808e8f857876c0fbdcd15dab49ca618c74dd52729ea6aca3d252f6",
+    "sprint5.css":"15c9ef2a9b5192d357541deace25c0d3dca8ce7d90dc37383a755f886a86bb10",
+    "sprint5.js":"c08ba59eca154c8710f7b775eb0d9200ed072ab6fd28fa0e6206a2390edda135",
 }
 BANNER="TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS"
 MODEL="ASSUMPTION MODEL, not a forecast"
-ROUTES=("today","leads","case","review","score","explorer","pipeline","compliance","settings")
+ROUTES=("today","leads","case","review","roster","score","explorer","pipeline","compliance","settings")
 PATTERNS={
     "email":re.compile(rb"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?:[A-Za-z0-9-]*[A-Za-z0-9])?"),
     "ssn_tin":re.compile(rb"(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{2}-\d{7})(?!\d)"),
