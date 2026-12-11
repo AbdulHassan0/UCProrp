@@ -1,0 +1,62 @@
+"""Loopback-only browser check of the candidate Pages artifact. Never click external links."""
+import argparse,functools,threading
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from playwright.sync_api import sync_playwright,expect
+from build_safe_pages import BANNER,MODEL,ROUTES,verify_layout
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*args):pass
+def check(site):
+    names=verify_layout(site)
+    server=ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Quiet,directory=str(site)))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    origin="http://127.0.0.1:"+str(server.server_port)
+    allowed={origin+"/"+n for n in names}|{origin+"/",origin+"/phase2/"}
+    try:
+        with sync_playwright() as p,p.chromium.launch(headless=True) as browser:
+            for label,w,h in (("desktop",1440,1000),("mobile",390,844)):
+                ctx=browser.new_context(viewport={"width":w,"height":h},service_workers="block")
+                denied=[]
+                def intercept(route):
+                    r=route.request
+                    if r.method!="GET" or r.url.split("#")[0] not in allowed:
+                        denied.append(1);route.abort()
+                    else:route.continue_()
+                ctx.route("**/*",intercept)
+                page=ctx.new_page()
+                for name in ("index.html","california-claim.html","claim-assistant.html","recovery-score.html"):
+                    response=page.goto(origin+"/"+name)
+                    if not response or response.status!=200:raise ValueError("Preserved root route unavailable")
+                    page.wait_for_load_state("networkidle")
+                    if name=="claim-assistant.html":
+                        expect(page.locator("#rootTestBanner")).to_contain_text(BANNER)
+                        expect(page.locator("#listFile")).to_be_disabled()
+                        page.locator("#listMode").select_option("examples")
+                        for i in range(1,6):
+                            expect(page.locator("#selectedName")).to_have_text(f"TEST Owner {i:04d}")
+                            expect(page.locator("#selectedId")).to_have_text(f"TEST-EX-{i}")
+                            if i<5:page.locator("#claimNext").click()
+                        page.locator("#listMode").select_option("preferred")
+                        page.locator("#loadTestSample").click()
+                        expect(page.locator("#selectedName")).to_contain_text("TEST Owner")
+                for view in ROUTES:
+                    page.goto(origin+"/phase2/#"+view)
+                    expect(page.locator("#"+view)).to_be_visible()
+                    banner=page.locator(".demo-banner")
+                    expect(banner).to_be_visible()
+                    expect(banner).to_contain_text(BANNER)
+                    expect(banner).to_contain_text(MODEL)
+                    page.wait_for_load_state("networkidle")
+                # Exercise local pagination and case navigation, not external navigation.
+                page.get_by_role("button",name="Leads",exact=True).click()
+                expect(page.locator("#lead-rows tr")).to_have_count(50)
+                page.get_by_role("button",name="Next",exact=True).click()
+                expect(page.locator("#page-label")).to_contain_text("Page 2")
+                page.locator("#lead-rows tr").first.click()
+                expect(page.locator("#case-title")).to_contain_text("TEST Owner")
+                if denied:raise ValueError("Blocked external or unexpected browser request")
+                print("Pages "+label+": four preserved root pages HTTP 200, six TEST routes banner visible, zero unexpected requests")
+                ctx.close()
+    finally:server.shutdown();server.server_close()
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("site",type=Path);check(p.parse_args().site)
