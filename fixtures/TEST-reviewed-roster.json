@@ -1,0 +1,42 @@
+[
+  {
+    "name": "TEST Owner 0001",
+    "city": "TEST City",
+    "state": "CA",
+    "size": "small",
+    "entity_source": "https://example.com/entity/0001",
+    "size_source": "https://example.com/size/0001",
+    "reviewed_on": "2026-12-09",
+    "entity_reviewed": true
+  },
+  {
+    "name": "TEST Owner 0002",
+    "city": "TEST City",
+    "state": "CA",
+    "size": "small",
+    "entity_source": "https://example.com/entity/0002",
+    "size_source": "https://example.com/size/0002",
+    "reviewed_on": "2026-12-09",
+    "entity_reviewed": true
+  },
+  {
+    "name": "TEST Owner 0003",
+    "city": "TEST City",
+    "state": "CA",
+    "size": "large",
+    "entity_source": "https://example.com/entity/0003",
+    "size_source": "https://example.com/size/0003",
+    "reviewed_on": "2026-12-09",
+    "entity_reviewed": true
+  },
+  {
+    "name": "TEST Owner 0004",
+    "city": "TEST City",
+    "state": "CA",
+    "size": "unknown",
+    "entity_source": "https://example.com/entity/0004",
+    "size_source": null,
+    "reviewed_on": "2026-12-09",
+    "entity_reviewed": true
+  }
+]

@@ -11,3 +11,22 @@ __pycache__/
 *.pyc
 .venv/
 private_reports/
+# Never track operational records or labeled ground truth.
+private/
+private_ledger/
+ledger/
+ledgers/
+labeled_sets/
+labeled_data/
+secrets/
+backups/
+*.gpg
+*.pem
+*.key
+*.parquet
+*ledger*.json
+*ledger*.jsonl
+*ledger*.csv
+*labeled_set*.csv
+*labeled_set*.json
+*labeled_set*.jsonl

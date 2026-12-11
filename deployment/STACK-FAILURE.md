@@ -1,0 +1,7 @@
+# Private-stack failure investigation — Phase 3
+Historical CI bracket (adjacent implementation commits, no fresh git bisect required to narrow the first observed failure):
+- Last passing: eb5364b7bc775a58a08b6931e1d94e2579d0a96a, https://github.com/AbdulHassan0/UCProrp/actions/runs/48279802185/job/148219032126.
+- First observed failing: 206a5fa02ee4dd27abb1a1d949816161a54df682, https://github.com/AbdulHassan0/UCProrp/actions/runs/48280425076/job/148221204386.
+- Prior attempted fix ba0e8ea1 added *.js to COPY but failed again: https://github.com/AbdulHassan0/UCProrp/actions/runs/48280887804/job/148222831000.
+- Latest Phase 2 failing stack: https://github.com/AbdulHassan0/UCProrp/actions/runs/48281612709/job/148225395387. Logs show image built, services reported healthy, then HTTP readiness timed out; no application exception was captured.
+Static root cause: Phase 2 make_server eagerly reads phase2.js; deployment/Dockerfile.dockerignore starts with ** and never includes JS. Adding a COPY glob alone did not admit the file into the context. TEST-ev-config.json was also excluded, causing a second failure on fixture load. Explicitly allowlist these two files, assert their presence and JSON validity at build time, and check authenticated JS/summary routes in the smoke test. Keep the restrictive context; no private directories admitted. This is source-level diagnosis until fresh CI verifies it. No real stack deployment.

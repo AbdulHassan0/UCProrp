@@ -88,6 +88,8 @@ class ResearchReview:
     def event(self,c,eid,event):
         c.execute("INSERT INTO research_events(evidence_id,event,at) VALUES(?,?,?)",(eid,event,stamp()))
     def ingest(self,report):
+        from hygiene_gate import require_operational_data
+        require_operational_data()
         rows=parse_report(report)
         inserted=0
         with self.store.tx() as c:

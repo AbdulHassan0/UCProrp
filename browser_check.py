@@ -107,7 +107,7 @@ with sync_playwright() as p:
         expect(page.locator(".metrics")).to_contain_text("3,364,790")
         expect(page.locator(".metrics")).to_contain_text("$9.55B")
         expect(page.locator("#rows")).to_have_count(0)
-        expect(page.get_by_text("Demo Alpha Manufacturing LLC")).to_have_count(0)
+        expect(page.get_by_text("TEST Owner 0001")).to_have_count(0)
         expect(page.locator("a[href='owner-demo.html']")).to_have_count(0)
         expect(page.get_by_role("link",name="Procovery home")).to_be_visible()
         expect(page.locator("#v2-overview")).to_contain_text("1,173,694")
@@ -152,7 +152,7 @@ with sync_playwright() as p:
         expect(page.locator("#noClaims")).to_be_visible()
         expect(page.locator("#activeClaim")).to_be_hidden()
         page.locator("#listMode").select_option("examples")
-        expect(page.locator(".candidate")).to_contain_text("$6,985.17")
+        expect(page.locator(".candidate")).to_contain_text("$5,000.00")
         expect(page.locator(".candidate")).to_contain_text("10/10")
         expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
         expect(page.locator("#next")).to_be_disabled()
@@ -183,16 +183,16 @@ with sync_playwright() as p:
         expect(page.get_by_role("button",name="Next claim",exact=True)).to_be_enabled()
         expect(page.locator("#claimNavStatus")).to_have_text("Claim 1 of 5")
         page.get_by_role("button",name="Next claim",exact=True).click()
-        expect(page.locator("#selectedName")).to_have_text("NVIDIA Corporation")
-        expect(page.locator("#selectedValue")).to_have_text("$12,039.30")
-        expect(page.locator("#selectedId")).to_have_text("1073588732")
+        expect(page.locator("#selectedName")).to_have_text("TEST Example Corporation 1")
+        expect(page.locator("#selectedValue")).to_have_text("$6,000.00")
+        expect(page.locator("#selectedId")).to_have_text("TEST-EX-2")
         expect(page.locator("#selectedChannel")).to_have_text("Not verified")
         expect(page.locator("#progress")).to_have_text("0 of 7 confirmed")
         page.reload()
         page.locator("#listMode").select_option("examples")
         expect(page.locator("#claimNavStatus")).to_have_text("Claim 2 of 5")
         page.get_by_role("button",name="Previous claim",exact=True).click()
-        expect(page.locator("#selectedName")).to_have_text("City of Oakland")
+        expect(page.locator("#selectedName")).to_have_text("TEST Example Agency")
         seen=set()
         for i in range(5):
             ref=page.locator("#selectedId").inner_text()
@@ -212,12 +212,12 @@ with sync_playwright() as p:
         review_date=datetime.now(timezone.utc).date().isoformat()
         def matched(id,name,size,cents):
             return {"id":str(id),"name":name,"city":"Sacramento","state":"CA","cents":cents,"type":"CK01: CASHIER CHECKS","owners":1,"pending":0,"paid":0,"shares":False,"score":10,"size":size,"entity_source":"https://example.org/entity","size_source":None if size=="unknown" else "https://example.org/size","reviewed_on":review_date}
-        claims=[matched(1,"Fixture Large INC","large",100000000),matched(2,"Fixture Small A LLC","small",900000),matched(3,"Fixture Small A LLC","small",800000),matched(4,"Fixture Small B LLC","small",700000),matched(5,"Fixture Unknown LLC","unknown",20000000),matched(6,"Fixture Agency","agency",50000000)]
-        fixture={"version":"procovery-reviewed-business-list-v1","owner_contact_records_exported":0,"snapshot_date":None,"claims":claims}
+        claims=[matched(1,"TEST Large INC","large",100000000),matched(2,"TEST Small A LLC","small",900000),matched(3,"TEST Small A LLC","small",800000),matched(4,"TEST Small B LLC","small",700000),matched(5,"TEST Unknown LLC","unknown",20000000),matched(6,"TEST Agency","agency",50000000)]
+        fixture={"version":"procovery-reviewed-business-list-v1","label":"TEST","source":"TEST synthetic reviewed business matches","rows_scanned":6,"roster_count":5,"conflicts_excluded":0,"owner_contact_records_exported":0,"snapshot_date":None,"claims":claims}
         def import_list(data):
             page.locator("#listFile").set_input_files({"name":"reviewed.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
         import_list(fixture)
-        expect(page.locator("#listMessage")).to_contain_text("3 operator-reviewed small-business claims")
+        expect(page.locator("#listMessage")).to_contain_text("3 TEST small-business claims")
         expect(page.locator("#listMode")).to_have_value("preferred")
         expect(page.locator("#selectedId")).to_have_text("2")
         expect(page.locator("#selectedFit")).to_contain_text("Small business")
@@ -268,6 +268,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         errors=[]
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(base+"/desk")
+        expect(page.locator("#briefing")).to_contain_text("TEST workspace")
+        expect(page.locator("#approvals")).to_contain_text("No approvals pending.")
         expect(page.locator("#tasks")).to_contain_text("Research sample contact")
         page.get_by_role("button",name="Defer",exact=True).click()
         expect(page.locator("#tasks")).to_contain_text("No matching tasks")
@@ -355,7 +357,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         from research_review import ResearchReview
         from datetime import datetime,timezone
         fixture_review=ResearchReview(store)
-        fixture_review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Browser Org","city":"Sacramento","website":"https://fixture-browser-org.com/","identity_evidence":"Offline browser fixture","contacts":[{"type":"published_role","email":"finance@fixture-browser-org.com","source":"https://fixture-browser-org.com/contact"}]}]})
+        from unittest.mock import patch
+        with patch('hygiene_gate.require_operational_data'):
+            fixture_review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Browser Org","city":"Sacramento","website":"https://example.com/","identity_evidence":"Offline browser fixture","contacts":[{"type":"published_role","email":"finance@example.com","source":"https://example.com/contact"}]}]})
         eid=next(r["evidence_id"] for r in fixture_review.snapshot()["evidence"] if r["company"]=="Fixture Browser Org")
         fixture_review.decide(eid,"accepted",True)
         page.reload()
@@ -369,20 +373,9 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         for text in ["Organization actually requested this information.","Organization confirmed this role mailbox for its reply.","Free state recovery option explained."]:
             page.get_by_label(text,exact=True).check()
         page.get_by_role("button",name="Record requested correspondence").click()
-        expect(page.locator("#rows")).to_contain_text("Request confirmed")
-        page.get_by_label("Confirm this update is accurate.").check()
-        page.get_by_role("button",name="Prepare requested reply").click()
-        expect(page.locator("#rows")).to_contain_text("Draft prepared")
-        page.get_by_label("Confirm this update is accurate.").check()
-        page.get_by_role("button",name="Review draft").click()
-        expect(page.locator("#draftPanel")).to_be_visible()
-        expect(page.locator("#draftBody")).to_have_value(__import__("re").compile("Thank you for requesting information"))
-        expect(page.locator("#draftTo")).to_have_value("finance@fixture-browser-org.com")
+        expect(page.locator("#message")).to_contain_text("verified notice publication")
+        expect(page.get_by_role("button",name="Prepare requested reply")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"correspondence mobile overflow"
-        page.locator("#hideDraft").click()
-        page.get_by_role("button",name="Withdraw / suppress domain").click()
-        expect(page.locator("#rows")).to_contain_text("Withdrawn / suppressed")
-        expect(page.get_by_role("button",name="Review draft")).to_have_count(0)
         assert not errors,errors
         page.goto(base+"/claim-queue")
         expect(page.locator("#counts")).to_contain_text("0 total")
@@ -413,9 +406,17 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
             page.locator("#confirmed").check()
             page.locator("#confirmStep").click()
             expect(page.locator("#progress")).to_have_text(f"{step+1} of 7 confirmed")
+        expect(page.locator("#notice")).to_have_text("unknown")
+        expect(page.locator("#draft")).to_be_hidden()
+        page.get_by_text("Record official publication evidence",exact=True).click()
+        page.locator("#publicationDate").fill("2025-01-01")
+        page.locator("#publicationSource").fill("https://www.sco.ca.gov/fixture-notice.html")
+        page.locator("#publicationConfirmed").check()
+        page.locator("#possession").check()
+        page.get_by_role("button",name="Save notice evidence").click()
+        expect(page.locator("#notice")).to_contain_text("2025-01-01")
         page.locator("#draft").click()
-        expect(page.locator("#draftPanel")).to_be_visible()
-        expect(page.locator("#draftBody")).to_have_value(__import__("re").compile("Thank you for requesting guidance"))
+        expect(page.locator("#message")).to_contain_text("Production activation is disabled")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"claim queue mobile overflow"
         page.screenshot(path=OUT/"private-claim-queue-mobile.png",full_page=True)
         page.set_viewport_size({"width":1440,"height":900})
@@ -429,7 +430,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as p:
         expect(page.locator("#counts")).to_contain_text("2 skipped")
         assert not errors,errors
         print("Persistent authorized claim queue, skip, progress and draft passed")
-        print("Requested business correspondence and withdrawal passed")
+        print("Unlinked business correspondence blocked")
         print("California claimant planner and case register passed")
         print("California market: authenticated report workflow passed")
         print("Private desk: authenticated local workflow passed")

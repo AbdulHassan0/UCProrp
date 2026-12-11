@@ -1,7 +1,7 @@
 """Build a strictly allowlisted public release. Never copy private data or API pages."""
 import argparse,json,re,shutil,tempfile
 from pathlib import Path
-PUBLIC_FILES=("index.html","california-claim.html","claim-assistant.html","recovery-score.html","procovery.css")
+PUBLIC_FILES=("index.html","california-claim.html","claim-assistant.html","recovery-score.html","procovery.css","TEST-claim-matches.json")
 def check_aggregate(root):
     r=json.loads((root/"california-readiness.json").read_text(encoding="utf-8"))
     if r.get("state")!="CA" or r.get("version")!="ca-cash-readiness-v1" or r.get("owner_records_exported")!=0:

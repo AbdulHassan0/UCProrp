@@ -1,0 +1,69 @@
+name: Daily SCO listing changes
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: procovery-sco-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      SCO_REFRESH_SECRET: ${{ secrets.SCO_REFRESH_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compare official archive with last successful snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if (( ${#SCO_REFRESH_SECRET} < 32 )); then
+            echo 'Configure SCO_REFRESH_SECRET before the first run.' >&2
+            exit 1
+          fi
+          python -c 'from sco_refresh import require_refresh_secret; require_refresh_secret()'
+          python -c 'from hygiene_gate import require_operational_data; require_operational_data()'
+          work="$RUNNER_TEMP/sco-refresh"
+          mkdir -m 700 "$work"
+          cd "$work"
+          previous=()
+          prior=$(gh run list --workflow sco-refresh.yml --branch "$DEFAULT_BRANCH" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "$prior" ]]; then
+            if (( prior >= GITHUB_RUN_ID )); then
+              echo 'A newer or identical run has already published this baseline.' >&2
+              exit 1
+            fi
+            gh run download "$prior" --name sco-refresh-baseline --dir "$work/previous"
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --output before.sqlite --decrypt previous/snapshot.gpg 3<<<"$SCO_REFRESH_SECRET"
+            previous=(--previous before.sqlite)
+          fi
+          python "$GITHUB_WORKSPACE/sco_refresh.py" "${previous[@]}" --snapshot next.sqlite --report report.json
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --cipher-algo AES256 --compress-algo none --output snapshot.gpg --symmetric next.sqlite 3<<<"$SCO_REFRESH_SECRET"
+          rm -f before.sqlite next.sqlite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sco-refresh-change-report
+          path: ${{ runner.temp }}/sco-refresh/report.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sco-refresh-baseline
+          path: ${{ runner.temp }}/sco-refresh/snapshot.gpg
+          if-no-files-found: error
+          retention-days: 7
