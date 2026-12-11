@@ -3,7 +3,8 @@ on:
   push:
     branches: [procovery-sprint5]
   pull_request:
-    branches: [procovery-ci-triage]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches: [main, procovery-ci-triage]
     paths: ['sprint5*','test_sprint5.py','loader_fixture_guard.py','local_reviewed_reader.html','local_reader_browser.py','.github/workflows/sprint5-preview.yml']
 permissions:
   contents: read
