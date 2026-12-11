@@ -9,7 +9,7 @@ class MailTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.s=PilotStore(Path(self.tmp.name)/"pilot.sqlite3")
         self.id="DEMO-001"
-        self.s.add(self.id,"Demo Alpha","Houston",1000000)
+        self.s.add(self.id,"TEST Owner 0008","Houston",1000000)
         self.s.research(self.id);self.s.draft(self.id);self.s.approve(self.id,True)
     def tearDown(self):self.tmp.cleanup()
     def test_capture(self):
@@ -41,7 +41,7 @@ class MailTests(unittest.TestCase):
     def test_mismatched(self):
         with self.assertRaises(ValueError):parse_test_reply(test_reply(self.id,"interested"),"DEMO-002")
     def test_external_addresses(self):
-        raw=test_reply(self.id,"interested").replace(b"review@recoverydesk.example",b"real@unrelated.com")
+        raw=test_reply(self.id,"interested").replace(b"review@recoverydesk.example",b"real@example.com")
         with self.assertRaises(ValueError):parse_test_reply(raw,self.id)
     def test_ambiguous(self):
         raw=test_reply(self.id,"interested").replace(b"\r\ninterested\r\n",b"\r\nmaybe interested\r\n")

@@ -14,30 +14,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Download official archive once and validate aggregate
+      - name: Verify archive (closed gate checked before any access)
         run: |
           umask 077
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          from urllib.error import HTTPError, URLError
-          from california_source import download_and_summarize
-          from california_reports import validate
-          try:
-              report = validate(download_and_summarize())
-          except HTTPError as exc:
-              raise SystemExit("Official archive request failed: HTTP "+str(exc.code)) from None
-          except URLError:
-              raise SystemExit("Official archive connection failed") from None
-          except Exception as exc:
-              raise SystemExit("Official archive processing failed: "+type(exc).__name__) from None
-          if not any(b["count"] and b["cash_cents"] is not None for b in report["bands"]):
-              raise SystemExit("No qualifying aggregate groups verified")
-          out=Path("private_reports")
-          out.mkdir(exist_ok=True)
-          (out/"ca-official-aggregate.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
-          print("Official aggregate validated; no owner records exported")
-          PY
+          python archive_verification.py
       - uses: actions/upload-artifact@v4
         with:
           name: california-official-aggregate

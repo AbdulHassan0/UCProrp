@@ -85,6 +85,8 @@ def main():
     p.add_argument("--output",required=True)
     p.add_argument("--execute",action="store_true",help="Enable only authorized business website requests")
     args=p.parse_args()
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     results=run_batch(read_rows(args.companies,["company","city"]),directory_rows(args.directory),args.execute)
     report={"created_at":datetime.now(timezone.utc).isoformat(),"mode":"network" if args.execute else "offline_plan","results":results,"email_sent":0}
     write_private(args.output,report)

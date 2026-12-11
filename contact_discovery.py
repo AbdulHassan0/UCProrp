@@ -13,6 +13,8 @@ from pilot_engine import domain, match_website, extract_contacts
 UA = "RecoveryDeskContactResearch/1.0"
 
 def fetch(url):
+    from hygiene_gate import require_operational_data
+    require_operational_data()
     domain(url)
     p = urlsplit(url)
     host = p.hostname

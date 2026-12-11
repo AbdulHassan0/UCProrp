@@ -5,6 +5,8 @@ All identity and permission assertions are operator-reviewed, not independently 
 import re
 from datetime import datetime,timezone,timedelta
 from research_review import now,stamp,timestamp
+from california_compliance import require_publication
+from claim_queue import ClaimQueue
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS contact_checks(
  evidence_id TEXT PRIMARY KEY REFERENCES research_evidence(evidence_id),
@@ -20,6 +22,10 @@ CREATE TABLE IF NOT EXISTS business_threads(
  stage TEXT NOT NULL CHECK(stage IN ('requested','prepared','reported_sent','replied','closed','withdrawn')),
  requested_at TEXT NOT NULL,
  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS business_thread_claims(
+ evidence_id TEXT PRIMARY KEY REFERENCES business_threads(evidence_id),
+ claim_id TEXT NOT NULL UNIQUE REFERENCES assistant_claims(id)
 );
 CREATE TABLE IF NOT EXISTS business_thread_events(
  seq INTEGER PRIMARY KEY,
@@ -48,6 +54,7 @@ def score(row):
 class BusinessCorrespondence:
     def __init__(self,store,research):
         self.store=store;self.research=research
+        ClaimQueue(store)
         with store.tx() as c:c.executescript(SCHEMA)
     def event(self,c,eid,event):
         c.execute("INSERT INTO business_thread_events(evidence_id,event,at) VALUES(?,?,?)",(eid,event,stamp()))
@@ -76,15 +83,23 @@ class BusinessCorrespondence:
         if score(checks) is None or score(checks)<9:raise ValueError("All four contact evidence checks required")
         timestamp(checks["reviewed_at"])
         return host
-    def start(self,eid,requested,channel_confirmed,free_option):
+    def require_linked_publication(self, c, eid):
+        link = c.execute("SELECT claim_id FROM business_thread_claims WHERE evidence_id=?", (eid,)).fetchone()
+        require_publication(c, link["claim_id"] if link else None, business=True)
+
+    def start(self,eid,requested,channel_confirmed,free_option,claim_id=None):
         if requested is not True or channel_confirmed is not True or free_option is not True:
             raise ValueError("Actual request, authorized role mailbox and free state option must be confirmed")
         with self.store.tx() as c:
             r=self.evidence(c,eid);host=self.ready(c,r)
             if c.execute("SELECT 1 FROM business_threads WHERE domain=?",(host,)).fetchone():
                 raise ValueError("A pilot correspondence thread already exists for this organization")
+            require_publication(c,claim_id,business=True)
+            if c.execute("SELECT 1 FROM business_thread_claims WHERE claim_id=?", (claim_id,)).fetchone():
+                raise ValueError("A correspondence thread already exists for this case")
             at=stamp()
             c.execute("INSERT INTO business_threads VALUES(?,?,?,?,?)",(eid,host,"requested",at,at))
+            c.execute("INSERT INTO business_thread_claims VALUES(?,?)", (eid,claim_id))
             self.event(c,eid,"request_confirmed")
         return {"ok":True}
     def step(self,eid,action,confirmed):
@@ -103,8 +118,10 @@ class BusinessCorrespondence:
                     self.research.event(c,e["evidence_id"],"suppressed")
             elif action=="close":new="closed"
             elif action=="prepare" and stage=="requested":
+                self.require_linked_publication(c,eid)
                 self.ready(c,r);timestamp(t["requested_at"]);new="prepared"
             elif action=="reported_sent" and stage=="prepared":
+                self.require_linked_publication(c,eid)
                 self.ready(c,r);timestamp(t["requested_at"]);new="reported_sent"
             elif action=="replied" and stage=="reported_sent":new="replied"
             else:raise ValueError("Invalid correspondence transition")
@@ -116,6 +133,7 @@ class BusinessCorrespondence:
             r=self.evidence(c,eid);self.ready(c,r)
             t=c.execute("SELECT * FROM business_threads WHERE evidence_id=?",(eid,)).fetchone()
             if not t or t["stage"]!="prepared":raise ValueError("Prepared, unsent requested correspondence required")
+            self.require_linked_publication(c,eid)
             timestamp(t["requested_at"])
             return {"to":r["email"],"subject":SUBJECT,"body":BODY,"sent":False}
     def snapshot(self):
@@ -128,7 +146,9 @@ class BusinessCorrespondence:
                 d["eligible"]=False
                 try:
                     self.ready(c,r)
-                    if d["requested_at"]:timestamp(d["requested_at"])
+                    if d["requested_at"]:
+                        self.require_linked_publication(c,r["evidence_id"])
+                        timestamp(d["requested_at"])
                     d["eligible"]=True
                 except ValueError:pass
                 rows.append(d)

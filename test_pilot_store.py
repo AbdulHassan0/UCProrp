@@ -15,7 +15,7 @@ class StoreTests(unittest.TestCase):
         self.path=Path(self.tmp.name)/"pilot.sqlite3"
         self.s=PilotStore(self.path)
         self.id="DEMO-001"
-        self.s.add(self.id,"Demo Alpha LLC","Houston",1000000)
+        self.s.add(self.id,"TEST Owner 0011","Houston",1000000)
     def tearDown(self):
         self.tmp.cleanup()
     def row(self):
@@ -32,12 +32,12 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(row["email"],"finance@demo-001.example")
         self.assertEqual(len(row["history"]),3)
     def test_duplicate_import(self):
-        self.assertFalse(self.s.add(self.id,"Demo Alpha LLC","Houston",1000000))
-        with self.assertRaises(ValueError):self.s.add(self.id,"Demo Alpha LLC","Houston",1000001)
+        self.assertFalse(self.s.add(self.id,"TEST Owner 0011","Houston",1000000))
+        with self.assertRaises(ValueError):self.s.add(self.id,"TEST Owner 0011","Houston",1000001)
     def test_no_real_data(self):
         with self.assertRaises(ValueError):self.s.add("REAL-001","Company","Houston",1000000)
     def test_unknown_value(self):
-        self.s.add("DEMO-002","Demo Beta","Austin",None)
+        self.s.add("DEMO-002","TEST Owner 0009","Austin",None)
         with self.assertRaises(ValueError):self.s.research("DEMO-002")
     def test_batch(self):
         r=self.s.batch_research([self.id,self.id,"DEMO-404"])
@@ -47,7 +47,7 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.s.batch_research([self.id]*26)
     def test_duplicate_company(self):
         self.researched();self.s.draft(self.id)
-        self.s.add("DEMO-002","Demo Alpha LLC","Austin",1000000)
+        self.s.add("DEMO-002","TEST Owner 0011","Austin",1000000)
         self.s.research("DEMO-002")
         with self.assertRaises(ValueError):self.s.draft("DEMO-002")
     def test_transaction_rollback(self):
@@ -90,7 +90,7 @@ class StoreTests(unittest.TestCase):
         self.sent();self.s.suppress(self.id)
         second=PilotStore(self.path)
         self.assertEqual(second.due("9999-01-01T00:00:00+00:00"),[])
-        second.add("DEMO-002","Demo Alpha LLC","Dallas",1000000)
+        second.add("DEMO-002","TEST Owner 0011","Dallas",1000000)
         with self.assertRaises(ValueError):second.research("DEMO-002")
     def test_audit_immutable(self):
         with self.assertRaises(sqlite3.IntegrityError):
@@ -106,10 +106,13 @@ class StoreTests(unittest.TestCase):
         for t in threads:t.join()
         self.assertEqual(sorted(outcomes),[False,True])
     def test_no_sensitive_source(self):
-        with self.assertRaises(ValueError):self.s.add("DEMO-002","Demo Beta","Austin",1000000,"actual record")
+        with self.assertRaises(ValueError):self.s.add("DEMO-002","TEST Owner 0009","Austin",1000000,"actual record")
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        gate_patch=patch('hygiene_gate.require_operational_data')
+        gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory()
         self.store=PilotStore(Path(self.tmp.name)/"pilot.sqlite3")
         self.server=make_server(self.store,"sample-password-123456",0)
@@ -139,7 +142,7 @@ class ApiTests(unittest.TestCase):
     def test_no_live_action(self):
         self.assertEqual(self.req("POST","/api/action",{"action":"send","id":"DEMO-001"},origin=self.origin)[0],400)
     def test_end_to_end_api(self):
-        data={"action":"add","id":"DEMO-009","company":"Demo Test LLC","city":"Houston","value_cents":1000000}
+        data={"action":"add","id":"DEMO-009","company":"TEST Owner 0010","city":"Houston","value_cents":1000000}
         self.assertEqual(self.req("POST","/api/action",data,origin=self.origin)[0],200)
         for action,extra in [("research",{}),("draft",{}),("approve",{"reviewed":True}),("simulate_sent",{}),("reply",{"interested":True}),("handoff",{"ownership":True,"free_option":True,"authorization":True}),("claim_reported",{"confirmed":True})]:
             status,body,_=self.req("POST","/api/action",{"action":action,"id":"DEMO-009",**extra},origin=self.origin)
@@ -213,7 +216,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(data["reports"],[])
         self.assertFalse(data["live_archive_verified"])
         self.assertEqual(self.req("POST","/api/california",{"action":"download"},origin=self.origin)[0],400)
+    def test_activation_default_blocks_operational_paths(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"PRODUCTION_ACTIVATION":"false"}):
+            for route, action in [("/api/claim-queue","agreement"),("/api/claim-queue","draft"),
+                                  ("/api/correspondence","prepare"),("/api/correspondence","reported_sent")]:
+                code, body, _=self.req("POST",route,{"action":action},origin=self.origin)
+                self.assertEqual(code,400)
+                self.assertIn(b"activation is disabled",body)
+
     def test_correspondence_api(self):
+        from unittest.mock import patch
+        active = patch.dict("os.environ", {"PRODUCTION_ACTIVATION":"true"})
+        active.start()
+        self.addCleanup(active.stop)
         from research_review import ResearchReview
         from datetime import datetime,timezone
         route="/api/correspondence"
@@ -221,14 +237,37 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.req("GET","/correspondence")[0],200)
         self.assertEqual(json.loads(self.req("GET",route)[1])["rows"],[])
         review=ResearchReview(self.store)
-        review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Org","city":"Sacramento","website":"https://fixture-org.com/","identity_evidence":"Offline API test","contacts":[{"type":"published_role","email":"finance@fixture-org.com","source":"https://fixture-org.com/contact"}]}]})
+        review.ingest({"mode":"network","email_sent":0,"created_at":datetime.now(timezone.utc).isoformat(),"results":[{"status":"found","company":"Fixture Org","city":"Sacramento","website":"https://example.com/","identity_evidence":"Offline API test","contacts":[{"type":"published_role","email":"finance@example.com","source":"https://example.com/contact"}]}]})
         eid=review.snapshot()["evidence"][0]["evidence_id"]
         review.decide(eid,"accepted",True)
         data={"action":"review","id":eid,"legal_entity":True,"official_site":True,"published_role":True,"independent_source":True,"confirmed":True}
         self.assertEqual(self.req("POST",route,data,origin="https://other.example")[0],403)
         self.assertEqual(self.req("POST",route,{**data,"contact":"Fixture"},origin=self.origin)[0],400)
         self.assertEqual(self.req("POST",route,data,origin=self.origin)[0],200)
-        start={"action":"start","id":eid,"requested":True,"channel_confirmed":True,"free_option":True}
+        queue="/api/claim-queue"
+        assessment={"property_ref":"123","role":"business","size":"unknown","size_verified":False,
+            "balance_cents":500000,"owners":1,"pending":0,"paid":0,"shares":False,"property_type":"CK01",
+            "requested":True,"available":True,"authority":True,"free_option":True}
+        code,payload,_=self.req("POST",queue,{"action":"add","assessment":assessment},origin=self.origin)
+        self.assertEqual(code,200)
+        claim_id=json.loads(payload)["id"]
+        self.assertEqual(self.req("POST",queue,{"action":"next"},origin=self.origin)[0],200)
+        start={"action":"start","id":eid,"requested":True,"channel_confirmed":True,"free_option":True,"claim_id":claim_id}
+        self.assertEqual(self.req("POST",route,start,origin=self.origin)[0],400)
+        case_action={"id":claim_id,"confirmed":True}
+        publication={"action":"record_publication",**case_action,"publication_date":"2025-01-01",
+            "source":"https://www.sco.ca.gov/fixture-notice.html","controller_possession":True}
+        for step in range(3):
+            self.assertEqual(self.req("POST",queue,{"action":"confirm_step",**case_action,"step":step},origin=self.origin)[0],200)
+        for action in ("agreement","draft"):
+            self.assertEqual(self.req("POST",queue,{"action":action,**case_action},origin=self.origin)[0],400)
+        self.assertEqual(self.req("POST",queue,publication,origin="https://other.example")[0],403)
+        self.assertEqual(self.req("POST",queue,publication,origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST",queue,{"action":"draft",**case_action},origin=self.origin)[0],200)
+        self.assertEqual(self.req("POST",queue,{"action":"confirm_step",**case_action,"step":3},origin=self.origin)[0],200)
+        code,payload,_=self.req("POST",queue,{"action":"agreement",**case_action},origin=self.origin)
+        self.assertEqual(code,200)
+        self.assertIn("form_investigator_agreement.pdf",json.loads(payload)["form_url"])
         self.assertEqual(self.req("POST",route,{**start,"requested":False},origin=self.origin)[0],400)
         self.assertEqual(self.req("POST",route,start,origin=self.origin)[0],200)
         self.assertEqual(self.req("POST",route,{"action":"prepare","id":eid,"confirmed":True},origin=self.origin)[0],200)

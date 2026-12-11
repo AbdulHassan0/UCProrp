@@ -1,0 +1,40 @@
+name: Historical hygiene report
+on:
+  schedule:
+    - cron: '41 12 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: historical-hygiene
+  cancel-in-progress: true
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Historical PII scan (report only; does not open gate)
+        shell: bash
+        run: |
+          set +e
+          python3 scripts/repo_hygiene.py history > "$RUNNER_TEMP/historical-hygiene.txt"
+          rc=$?
+          cat "$RUNNER_TEMP/historical-hygiene.txt"
+          echo "historical_scan_exit=$rc" >> "$RUNNER_TEMP/historical-hygiene.txt"
+          echo 'Real-data status remains controlled by hygiene-gate.json; no automatic approval.'
+      - name: Historical Gitleaks scan (report only)
+        shell: bash
+        run: |
+          set +e
+          docker pull ghcr.io/gitleaks/gitleaks:v8.24.3 >/dev/null 2>&1
+          docker run --rm --network none -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --log-opts='--all --full-history' --redact=100 --no-banner --exit-code=42 >/dev/null 2>&1
+          rc=$?
+          echo "historical_gitleaks_exit=$rc" >> "$RUNNER_TEMP/historical-hygiene.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-hygiene-redacted
+          path: ${{ runner.temp }}/historical-hygiene.txt
+          retention-days: 7

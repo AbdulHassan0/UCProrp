@@ -59,6 +59,9 @@ class CaliforniaReports:
         self.store=store
         with store.tx() as c:c.executescript(SCHEMA)
     def ingest(self,report,confirmed=False,synthetic=False):
+        if synthetic is not True:
+            from hygiene_gate import require_operational_data
+            require_operational_data()
         if synthetic is not True and confirmed is not True:raise ValueError("Confirm official-file provenance before importing")
         clean=validate(report)
         provenance="fixture" if synthetic is True else "operator_confirmed"

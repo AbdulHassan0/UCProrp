@@ -4,7 +4,7 @@ Only explicit, reviewed legal entities are eligible. No fuzzy personal matches,
 owner-address or contact export, network calls, or publication. Archive matches
 are not current state status, entitlement, permission to contact, or recovery.
 """
-import argparse,csv,io,json,re,zipfile,os,hashlib
+import argparse,csv,io,json,re,zipfile,os,hashlib,tempfile
 from collections import defaultdict
 from datetime import date,datetime,timezone,timedelta
 from decimal import Decimal,InvalidOperation
@@ -67,7 +67,11 @@ def record(row):
     return (b,o,p,d,s,typ,cents(row["CASH_REPORTED"]),score)
 def identity(row):return (norm(row["OWNER_NAME"]),norm(row["OWNER_CITY"]),norm(row["OWNER_STATE"]))
 def scan(path,roster):
-    vetted=validate_roster(roster)
+    from hygiene_gate import require_operational_data
+    require_operational_data()
+    return _scan(path,roster)
+def _scan(path,roster,today=None):
+    vetted=validate_roster(roster,today=today)
     required={"PROPERTY_ID","PROPERTY_TYPE","CASH_REPORTED","CURRENT_CASH_BALANCE","NO_OF_OWNERS","NUMBER_OF_PENDING_CLAIMS","NUMBER_OF_PAID_CLAIMS","SHARES_REPORTED","OWNER_NAME","OWNER_CITY","OWNER_STATE"}
     found={};conflicts=set();rows=0
     with zipfile.ZipFile(path) as z:
@@ -113,13 +117,46 @@ def scan(path,roster):
         for i in range(max(map(len,current),default=0)):
             result.extend(sorted((g[i] for g in current if i<len(g)),key=lambda x:(-x["cents"],x["name"],x["id"])))
     return {"version":VERSION,"source":"local California archive and operator-reviewed organization roster","rows_scanned":rows,"roster_count":len(vetted),"conflicts_excluded":len(conflicts),"claims":result,"snapshot_date":None,"owner_contact_records_exported":0}
+# Immutable, bundled, offline TEST fixture contract. No caller-selected archive
+# or roster accepted by this path. Compare fixture contents before processing.
+def test_fixture_run():
+    root=Path(__file__).resolve().parent/"fixtures"
+    as_of=date(2026,12,9)
+    expected=[]
+    for i,size in ((1,"small"),(2,"small"),(3,"large"),(4,"unknown")):
+        suffix=f"{i:04d}"
+        expected.append(dict(name="TEST Owner "+suffix,city="TEST City",state="CA",size=size,
+            entity_source="https://example.com/entity/"+suffix,
+            size_source=None if size=="unknown" else "https://example.com/size/"+suffix,
+            reviewed_on=as_of.isoformat(),entity_reviewed=True))
+    expected_csv=(
+        "PROPERTY_ID,PROPERTY_TYPE,CASH_REPORTED,CURRENT_CASH_BALANCE,NO_OF_OWNERS,NUMBER_OF_PENDING_CLAIMS,NUMBER_OF_PAID_CLAIMS,SHARES_REPORTED,OWNER_NAME,OWNER_CITY,OWNER_STATE\n"
+        + "".join(f"{i},CK01,{v}.00,{v}.00,1,{pending},0,0,TEST Owner {owner:04d},TEST City,CA\n"
+        for i,v,owner,pending in ((1,9000,1,0),(2,8000,1,0),(3,7000,2,0),(4,12000,3,0),(5,4000,4,0),(6,5000,2,1),(1,9000,1,0),(7,1000,1,0),(7,2000,2,0))))
+    roster=json.loads((root/"TEST-reviewed-roster.json").read_text(encoding="utf-8"))
+    data=(root/"TEST-archive.csv").read_text(encoding="utf-8")
+    if roster!=expected or data!=expected_csv:raise ValueError("Bundled TEST fixtures do not match the fixed synthetic contract")
+    with tempfile.TemporaryDirectory(prefix="TEST-matcher-") as tmp:
+        archive=Path(tmp)/"TEST-archive.zip"
+        with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED) as z:z.writestr("TEST-part.csv",data)
+        result=_scan(archive,roster,today=as_of)
+    result.update(label="TEST",source="TEST synthetic reviewed business matches")
+    return result
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("archive");p.add_argument("roster");p.add_argument("--output",required=True);p.add_argument("--confirm-private",action="store_true")
+    p.add_argument("archive",nargs="?");p.add_argument("roster",nargs="?");p.add_argument("--test-fixtures",action="store_true",help="Run only fixed bundled TEST inputs");p.add_argument("--output",required=True);p.add_argument("--confirm-private",action="store_true")
     a=p.parse_args()
     if not a.confirm_private:p.error("Confirm private local output; do not publish the resulting records")
-    roster=json.loads(Path(a.roster).read_text(encoding="utf-8"))
-    result=scan(a.archive,roster)
+    if a.test_fixtures:
+        if a.archive or a.roster:p.error("TEST fixtures do not accept custom inputs")
+        result=test_fixture_run()
+    else:
+        if not a.archive or not a.roster:p.error("Provide archive and roster or --test-fixtures")
+        from hygiene_gate import require_operational_data
+        require_operational_data()
+        roster=json.loads(Path(a.roster).read_text(encoding="utf-8"))
+        result=scan(a.archive,roster)
     with os.fdopen(os.open(a.output,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w",encoding="utf-8") as f:json.dump(result,f,ensure_ascii=False)
     print("Rows scanned:",result["rows_scanned"],"matched score-10 claims:",len(result["claims"]),"conflicts held:",result["conflicts_excluded"])
 if __name__=="__main__":main()

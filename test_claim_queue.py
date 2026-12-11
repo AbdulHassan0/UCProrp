@@ -4,6 +4,9 @@ from pilot_store import PilotStore
 from claim_queue import ClaimQueue
 class ClaimQueueTests(unittest.TestCase):
     def setUp(self):
+        from unittest.mock import patch
+        gate_patch=patch('hygiene_gate.require_operational_data')
+        gate_patch.start();self.addCleanup(gate_patch.stop) # disposable synthetic fixtures only
         self.tmp=tempfile.TemporaryDirectory()
         self.path=Path(self.tmp.name)/"private.sqlite3"
         self.queue=ClaimQueue(PilotStore(self.path))
@@ -46,11 +49,35 @@ class ClaimQueueTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.queue.action(a,"draft",True)
         with self.assertRaises(ValueError):self.queue.action(a,"confirm_step",True,1)
         for step in range(3):self.queue.action(a,"confirm_step",True,step)
+        self.assertEqual(self.queue.snapshot()["claim"]["notice_published"],"unknown")
+        for action in ("draft","agreement","confirm_step"):
+            with self.assertRaisesRegex(ValueError,"verified notice"):
+                self.queue.action(a,action,True,3)
+        source="https://www.sco.ca.gov/fixture-notice.html"
+        for published,url,possession in [
+            ("9999-01-01",source,True),("2025-02-30",source,True),
+            ("2025-01-01","https://sco.ca.gov.invalid/fixture.html",True),
+            ("2025-01-01","https://www.sco.ca.gov/upd_download_property_records.html",True),
+            ("2025-01-01",source,False),
+        ]:
+            with self.assertRaises(ValueError):
+                self.queue.record_publication(a,True,published,url,possession)
+        self.queue.record_publication(a,True,"2025-01-01",source,True)
         d=self.queue.action(a,"draft",True)
         self.assertFalse(d["sent"]);self.assertIn("https://claimit.ca.gov/",d["body"])
         self.queue=ClaimQueue(PilotStore(self.path))
         self.assertEqual(self.queue.snapshot()["claim"]["progress"],3)
-        for step in range(3,7):self.queue.action(a,"confirm_step",True,step)
+        claim=self.queue.snapshot()["claim"]
+        self.assertTrue(claim["notice_published"])
+        self.assertEqual(claim["publication_evidence"]["source"],source)
+        self.assertEqual(claim["publication_evidence"]["publication_date"],"2025-01-01")
+        self.assertTrue(claim["publication_evidence"]["checked_at"])
+        self.queue.action(a,"confirm_step",True,3)
+        agreement=self.queue.action(a,"agreement",True)
+        self.assertIn("form_investigator_agreement.pdf",agreement["form_url"])
+        for term in ("10%","12 months","actually pays"):
+            self.assertIn(term,agreement["instructions"])
+        for step in range(4,7):self.queue.action(a,"confirm_step",True,step)
         self.assertEqual(self.queue.snapshot()["counts"]["completed"],1)
         self.assertIsNone(self.queue.next()["id"])
     def test_no_raw_property_id(self):

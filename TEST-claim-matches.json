@@ -1,0 +1,63 @@
+{
+  "version": "procovery-reviewed-business-list-v1",
+  "label": "TEST",
+  "source": "TEST synthetic reviewed business matches",
+  "rows_scanned": 4,
+  "roster_count": 3,
+  "conflicts_excluded": 0,
+  "claims": [
+    {
+      "id": "1",
+      "name": "TEST Small A LLC",
+      "city": "TEST City",
+      "state": "CA",
+      "cents": 900000,
+      "type": "CK01",
+      "owners": 1,
+      "pending": 0,
+      "paid": 0,
+      "shares": false,
+      "score": 10,
+      "size": "small",
+      "entity_source": "https://example.org/entity",
+      "size_source": "https://example.org/size",
+      "reviewed_on": "2026-12-09"
+    },
+    {
+      "id": "2",
+      "name": "TEST Small B LLC",
+      "city": "TEST City",
+      "state": "CA",
+      "cents": 700000,
+      "type": "CK01",
+      "owners": 1,
+      "pending": 0,
+      "paid": 0,
+      "shares": false,
+      "score": 10,
+      "size": "small",
+      "entity_source": "https://example.org/entity",
+      "size_source": "https://example.org/size",
+      "reviewed_on": "2026-12-09"
+    },
+    {
+      "id": "3",
+      "name": "TEST Large Corporation",
+      "city": "TEST City",
+      "state": "CA",
+      "cents": 1200000,
+      "type": "CK01",
+      "owners": 1,
+      "pending": 0,
+      "paid": 0,
+      "shares": false,
+      "score": 10,
+      "size": "large",
+      "entity_source": "https://example.org/entity",
+      "size_source": "https://example.org/size",
+      "reviewed_on": "2026-12-09"
+    }
+  ],
+  "snapshot_date": null,
+  "owner_contact_records_exported": 0
+}
