@@ -3,3 +3,6 @@ Base: PR #9 (manual-only, owner confirmation, unchanged aggregate root pages and
 
 ## 2026-12-11 update
 Supersedes original artifact pin. Exact Sprint branch head ada32cdfb9875c5feffe5d33875017f2c6d332df, green run 48791406715, artifact 16524897756, four verified hashes, ten routes. The separate A-07 local reader is deliberately not part of the four asset allowlist. No real records or reader in the published demo. Manual-only workflow and reviewed root hashes unchanged.
+
+## Ranked Claim Assistant update
+Verified preview run https://github.com/AbdulHassan0/UCProrp/actions/runs/48805405981, artifact 16534995801, head 01b2f2f856be6df82f6cb3d2457f1441dc93b800. The unchanged synthetic data hash and three revised UI hashes are pinned. Default best queue: eligible positive modeled EV, score 10, small business or consent-led individual, verified draft or owner intake fixture route, EV order and bounded navigation without recycling. Full traversal checked on desktop/mobile in the preview run. Root assistant exposes a primary link to the ranked queue and labels legacy examples. The actual real opportunity queue remains unavailable. Manual deployment still required; no approval gate changes. Combined release check must pass against the new pin.

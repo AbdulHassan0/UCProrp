@@ -17,12 +17,12 @@ ROOT_BLOBS={
 REVIEWED_ROOT_FILES={'claim-assistant.html'}
 # No official state phone occurs in the old assistant. No exceptions granted.
 OFFICIAL_STATE_PHONES={}
-# Verified Sprint 5 build ada32cdf; run 48791406715, artifact 16524897756.
+# Verified ranked Claim Assistant build 01b2f2f; run 48805405981, artifact 16534995801.
 PREVIEW_SHA256={
     "data.js":"366c13494b388c21d05255d05342bb0a03afc1f56b43406338d4690c2f63336a",
-    "index.html":"143d835733808e8f857876c0fbdcd15dab49ca618c74dd52729ea6aca3d252f6",
-    "sprint5.css":"15c9ef2a9b5192d357541deace25c0d3dca8ce7d90dc37383a755f886a86bb10",
-    "sprint5.js":"c08ba59eca154c8710f7b775eb0d9200ed072ab6fd28fa0e6206a2390edda135",
+    "index.html":"900d87777ee2d78ac0885cc98d886fb8146adb3a1288bc50b9fe2122809a8399",
+    "sprint5.css":"31bac41d19e6ea0c4211b56f9f59d86d8bdbc67d5481e1229fbfb759febb7638",
+    "sprint5.js":"e36f040c5b137c7b9d7efd3fa8bddd0310e939207d19a25bb1aef6e23bad63bb",
 }
 BANNER="TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS"
 MODEL="ASSUMPTION MODEL, not a forecast"

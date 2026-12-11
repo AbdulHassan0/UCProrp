@@ -40,6 +40,17 @@ def check(site):
                         page.locator("#listMode").select_option("preferred")
                         page.locator("#loadTestSample").click()
                         expect(page.locator("#selectedName")).to_contain_text("TEST Owner")
+                        page.locator("#rankedQueueLink").click()
+                        expect(page.locator("#case")).to_be_visible()
+                        expect(page.locator("#queueLabel")).to_contain_text("Best opportunities")
+                        expect(page.locator("#queuePosition")).to_contain_text("Opportunity 1 of ")
+                        first=page.locator("#caseSubtitle").inner_text()
+                        expect(page.locator("#prevLead")).to_be_disabled()
+                        page.locator("#nextLead").click()
+                        expect(page.locator("#queuePosition")).to_contain_text("Opportunity 2 of ")
+                        assert page.locator("#caseSubtitle").inner_text()!=first
+                        page.locator("#prevLead").click()
+                        expect(page.locator("#caseSubtitle")).to_have_text(first)
                 for view in ROUTES:
                     page.goto(origin+"/phase2/#"+view)
                     expect(page.locator("#"+view)).to_be_visible()
