@@ -93,7 +93,7 @@ def run(root,out):
                 page.reload();expect(page.locator("#leadCount")).to_contain_text("1,800")
                 expect(page.locator("#realNotice")).to_be_hidden()
                 for route in ("today","leads","case","review","score","explorer","pipeline","compliance","settings"):
-                    page.locator("#nav button[data-route="+route+"]").click();expect(page.locator("#"+route)).to_be_visible();expect(page.locator(".banner")).to_contain_text(BANNER);expect(page.locator(".banner")).to_contain_text(MODEL);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Horizontal page overflow"
+                    page.locator("#nav button[data-route="+route+"]").click();expect(page.locator("#"+route)).to_be_visible();expect(page.locator("#testBanner")).to_contain_text(BANNER);expect(page.locator("#testBanner")).to_contain_text(MODEL);assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Horizontal page overflow"
                 assert not denied and not errors,"Unexpected browser request or JS error"
                 failed=ctx.new_page()
                 failed.route("**/after/phase2/data.js",lambda route:route.abort())
