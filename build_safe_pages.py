@@ -17,16 +17,16 @@ ROOT_BLOBS={
 REVIEWED_ROOT_FILES={'claim-assistant.html'}
 # No official state phone occurs in the old assistant. No exceptions granted.
 OFFICIAL_STATE_PHONES={}
+# Verified Sprint 5 build ada32cdf; run 48791406715, artifact 16524897756.
 PREVIEW_SHA256={
-    "data.js":"5e20f92a97d3659d5c12e1dff26836d5626345310ab0ddf6310d22766e203187",
-    "demo-adapter.js":"39c779158ae813d6e1172f5c951aa2fe6d393a1cc2f38f300c2248d8d5f87800",
-    "index.html":"87e57f08f0777db221a6464872c05122485dad8e4bd2b940382fd5535b4c9f67",
-    "phase2.css":"c29dce54f4609e2289cc69e16016f1dad413e96df5b06427104c60ced75a1a3a",
-    "phase2.js":"c7d6a6234bb60bbee3ee381d003836781aff7e6028f7abab97d93e25c0b43443",
+    "data.js":"366c13494b388c21d05255d05342bb0a03afc1f56b43406338d4690c2f63336a",
+    "index.html":"143d835733808e8f857876c0fbdcd15dab49ca618c74dd52729ea6aca3d252f6",
+    "sprint5.css":"15c9ef2a9b5192d357541deace25c0d3dca8ce7d90dc37383a755f886a86bb10",
+    "sprint5.js":"c08ba59eca154c8710f7b775eb0d9200ed072ab6fd28fa0e6206a2390edda135",
 }
 BANNER="TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS"
 MODEL="ASSUMPTION MODEL, not a forecast"
-ROUTES=("today","leads","case","pipeline","compliance","settings")
+ROUTES=("today","leads","case","review","roster","score","explorer","pipeline","compliance","settings")
 PATTERNS={
     "email":re.compile(rb"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}(?:[A-Za-z0-9-]*[A-Za-z0-9])?"),
     "ssn_tin":re.compile(rb"(?<!\d)(?:\d{3}-\d{2}-\d{4}|\d{2}-\d{7})(?!\d)"),
@@ -111,20 +111,29 @@ def scan_bytes(n,raw):
     return {k:v for k,v in counts.items() if v}
 def verify_test_data(site):
     raw=read_regular(site/"phase2/data.js").decode()
-    prefix="window.PROCOVERY_TEST_DATA="
+    prefix="window.SPRINT5_TEST="
     if not raw.startswith(prefix) or not raw.endswith(";\n"):raise ValueError("Invalid TEST asset envelope")
     d=json.loads(raw[len(prefix):-2])
-    if set(d)!={"mode","production_activation","rows"} or d["mode"]!="TEST" or d["production_activation"] is not False or len(d["rows"])!=1800:raise ValueError("TEST groups invalid")
+    if set(d)!={"mode","production_activation","rows","historical_bands","floor_presets_cents","assumptions","reviewed_sample","real_import_allowed"} or d["real_import_allowed"] is not False or d["mode"]!="TEST" or d["production_activation"] is not False or len(d["rows"])!=1800:raise ValueError("TEST groups invalid")
     seen=set()
     from urllib.parse import urlsplit
     for i,r in enumerate(d["rows"],1):
         g=r["group_id"]
         if r["display_name"]!=f"TEST Owner {i:04d}" or not re.fullmatch(r"TEST-G-[0-9]{6}",g) or g in seen:raise ValueError("Invalid TEST owner")
         seen.add(g)
-        for p in r["payload"]["score"]["properties"]:
+        for p in r["properties"]:
             if not re.fullmatch(r"TEST-P-[0-9]{6}",p["property_id"]):raise ValueError("Invalid TEST property")
-        for e in r["payload"]["contact"]["evidence"]:
+        for e in r["contact"]["evidence"]:
             if not (urlsplit(e["url"]).hostname or "").endswith(".test"):raise ValueError("Non-TEST evidence")
+    sample=d["reviewed_sample"]
+    if sample["label"]!="TEST" or sample["source"]!="TEST synthetic reviewed business matches" or sample["owner_contact_records_exported"]!=0 or len(sample["claims"])!=5:
+        raise ValueError("Invalid matcher TEST sample")
+    for claim in sample["claims"]:
+        if not re.fullmatch(r"TEST Owner [0-9]{4}",claim["name"]) or claim["city"]!="TEST City":
+            raise ValueError("Invalid matcher TEST identity")
+        for key in ("entity_source","size_source"):
+            if claim[key] is not None and urlsplit(claim[key]).hostname!="example.com":
+                raise ValueError("Non-TEST sample evidence")
     h=read_regular(site/"phase2/index.html").decode()
     if BANNER not in h or MODEL not in h or "connect-src 'none'" not in h:raise ValueError("Missing TEST banner or CSP")
 def scan(dest):

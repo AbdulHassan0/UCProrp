@@ -12,8 +12,8 @@ runs:
       with:
         github-token: ${{ github.token }}
         repository: ${{ github.repository }}
-        run-id: '48319824750'
-        name: TEST-phase2-static-preview
+        run-id: '48791406715'
+        name: TEST-sprint5-static-preview
         path: ${{ runner.temp }}/safe-pages/uploaded
     - uses: actions/setup-python@v5
       with:
