@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"><title>Procovery private local reader</title><style>
 :root{font:16px/1.5 system-ui;color:#18342e;background:#f1f5f3}body{max-width:1100px;margin:auto;padding:20px}header,section{background:white;border:1px solid #dce6df;border-radius:12px;padding:18px;margin:12px 0}h1,h2{margin:0 0 10px}button,input{font:inherit;padding:8px;margin:4px;max-width:95%}button{background:#086b58;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}#banner{background:#ffe4a0;color:#443000;padding:12px;font-weight:bold;position:sticky;top:0;z-index:2}#status{color:#435c52}#rows{display:grid;gap:6px}#rows button{text-align:left;overflow-wrap:anywhere}#detail{overflow-wrap:anywhere}[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap}label{display:block}small{color:#526860}</style></head><body>
-<header><h1>Procovery · private local reader</h1><p>A-07 local rendering only. This separate file is not the public demo. Do not serve it on a hosted origin. No export, outreach, filing, lookup or archive access.</p><label>Reviewed matcher JSON <input type="file" id="file" accept=".json,application/json" autocomplete="off" disabled></label><button id="clear" disabled>Clear data</button><p id="status" role="status">Checking local origin…</p></header>
+<header><h1>Procovery · private local reader</h1><p>A-07 local rendering only. This separate file is not the public demo. Do not serve it on a hosted origin. No export, outreach, filing, lookup or archive access.</p><label>Reviewed matcher JSON <input type="file" id="file" accept=".json,application/json" autocomplete="off" disabled></label><button id="clear" disabled>Clear data</button><p id="status" role="status">Checking local origin…</p><p><small>When no matches are loaded, use the approved local reviewed matcher JSON only after its separate data gates have cleared. The public TEST queue is synthetic; never upload real records there.</small></p></header>
 <div id="banner" role="alert" hidden>REAL DATA LOADED, LOCAL ONLY</div>
 <nav id="nav" hidden><button id="leads">Leads</button><button id="case">Case</button></nav>
-<section id="list" hidden><h2>Reviewed matches</h2><p>Exact organization/city/state grouping, listed cash only. All held for independent review; no probability or eligibility inferred.</p><div id="rows"></div><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></section>
+<section id="list" hidden><h2>Reviewed matches</h2><p>Exact organization/city/state grouping, listed cash only. All held for independent review; no probability or eligibility inferred.</p><p id="excludedCount" role="status"></p><label><input id="showExcluded" type="checkbox"> Review excluded large businesses and government agencies</label><p><small>Classifier confidence is unmeasured; owner type comes from the reviewed roster, not a calibrated classifier. All matches remain Held. The matcher contract is score 10 only; no real EV is available.</small></p><div id="rows"></div><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></section>
 <section id="detail" hidden><h2 id="title"></h2><p id="summary"></p><div id="properties"></div><h3>Contact stages</h3><div id="evidence"></div><p>Owner authority, consent, entitlement and actual signature remain unverified. No submission occurs here.</p></section>
 <script>
 "use strict";
@@ -32,20 +32,23 @@ function validate(d){
  return [...groups.values()];
 }
 let groups=[],selected=-1,page=0,epoch=0;
+const isExcluded=g=>g.size==="large"||g.size==="agency";
+const ownerType=g=>({small:"Small business",large:"Large business",agency:"Government agency",unknown:"Unknown organization size"}[g.size]);
+function visibleGroups(){return groups.map((g,i)=>({g,i})).filter(x=>$("showExcluded").checked?isExcluded(x.g):!isExcluded(x.g))}
 const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(v/100);
 function clear(message="No records loaded."){
- epoch++;groups=[];selected=-1;page=0;$("file").value="";$("banner").hidden=true;$("nav").hidden=true;$("list").hidden=true;$("detail").hidden=true;$("rows").replaceChildren();$("properties").replaceChildren();$("evidence").replaceChildren();$("title").textContent=$("summary").textContent=$("page").textContent="";$("clear").disabled=true;$("status").textContent=message;
+ epoch++;groups=[];selected=-1;page=0;$("showExcluded").checked=false;$("excludedCount").textContent="";$("file").value="";$("banner").hidden=true;$("nav").hidden=true;$("list").hidden=true;$("detail").hidden=true;$("rows").replaceChildren();$("properties").replaceChildren();$("evidence").replaceChildren();$("title").textContent=$("summary").textContent=$("page").textContent="";$("clear").disabled=true;$("status").textContent=message;
 }
 function showList(){
  if(!local||$("banner").hidden)return;$("list").hidden=false;$("detail").hidden=true;$("rows").replaceChildren();
- const last=Math.max(0,Math.ceil(groups.length/25)-1);page=Math.max(0,Math.min(last,page));
- groups.slice(page*25,page*25+25).forEach((g,i)=>{const b=node("button",g.name+" · "+g.city+", "+g.state+" · "+money(g.total)+" · Held");b.onclick=()=>{selected=page*25+i;showCase()};$("rows").append(b)});
- if(!groups.length)$("rows").append(node("p","No matching properties."));
+ const visible=visibleGroups();$("excludedCount").textContent=groups.filter(isExcluded).length+" excluded as large business or government";const last=Math.max(0,Math.ceil(visible.length/25)-1);page=Math.max(0,Math.min(last,page));
+ visible.slice(page*25,page*25+25).forEach(({g,i})=>{const b=node("button",g.name+" · "+g.city+", "+g.state+" · "+ownerType(g)+" · classifier confidence unmeasured · "+money(g.total)+" · Held");b.onclick=()=>{selected=i;showCase()};$("rows").append(b)});
+ if(!visible.length)$("rows").append(node("p","No matching properties in this view."));
  $("page").textContent="Page "+(page+1)+" of "+(last+1);$("prev").disabled=page===0;$("next").disabled=page===last;
 }
 function showCase(){
  if(!local||$("banner").hidden)return;if(selected<0||!groups[selected]){showList();return}
- const g=groups[selected];$("list").hidden=true;$("detail").hidden=false;$("title").textContent=g.name;$("summary").textContent=g.city+", "+g.state+" · "+g.size+" · "+money(g.total)+" listed cash · Held";
+ const g=groups[selected];$("list").hidden=true;$("detail").hidden=false;$("title").textContent=g.name;$("summary").textContent=g.city+", "+g.state+" · "+ownerType(g)+" · classifier confidence unmeasured · "+money(g.total)+" listed cash · Held";
  $("properties").replaceChildren(...g.items.map(p=>node("p",p.id+" · "+p.type+" · "+money(p.cents))));
  const e=g.items[0];$("evidence").replaceChildren(...["Entity — review: "+e.entity_source,"Authority — review: not established","Channels — abstain: no contact records in matcher output","Verification — review: "+(e.size_source||"no size evidence")+" · reviewed "+e.reviewed_on,"Routing — blocked: independent review required"].map(x=>node("p",x)));
 }
@@ -53,10 +56,10 @@ async function load(){
  if(!local){clear("Hosted origin refused.");return}
  const f=$("file").files[0];if(!f)return;clear("Reading local file…");const token=epoch;
  try{if(f.size>10*1024*1024)throw Error("Size limit");let parsed;try{parsed=JSON.parse(await f.text())}catch{throw Error("JSON parse failed")}
- if(token!==epoch)return;const validated=validate(parsed);if(token!==epoch)return;groups=validated;selected=groups.length?0:-1;page=0;$("banner").hidden=false;$("nav").hidden=false;$("clear").disabled=false;$("status").textContent="Local reviewed matches loaded. No records are sent or stored.";showList();
+ if(token!==epoch)return;const validated=validate(parsed);if(token!==epoch)return;groups=validated;selected=-1;page=0;$("banner").hidden=false;$("nav").hidden=false;$("clear").disabled=false;$("status").textContent="Local reviewed matches loaded. No records are sent or stored.";showList();
  }catch{if(token===epoch)clear("Invalid reviewed matcher JSON; no records retained.")}
 }
-$("clear").onclick=()=>clear();$("file").onchange=load;$("leads").onclick=showList;$("case").onclick=showCase;$("prev").onclick=()=>{page--;showList()};$("next").onclick=()=>{page++;showList()};
+$("clear").onclick=()=>clear();$("file").onchange=load;$("leads").onclick=showList;$("case").onclick=showCase;$("showExcluded").onchange=()=>{selected=-1;page=0;showList()};$("prev").onclick=()=>{page--;showList()};$("next").onclick=()=>{page++;showList()};
 window.addEventListener("pagehide",()=>clear());window.addEventListener("pageshow",e=>{if(e.persisted)clear()});
 if(local){$("file").disabled=false;clear()}else{clear("Hosted origin refused. Open the separate file directly or on localhost.");$("file").disabled=true}
 })();
