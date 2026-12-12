@@ -51,6 +51,16 @@ def check(site):
                         assert page.locator("#caseSubtitle").inner_text()!=first
                         page.locator("#prevLead").click()
                         expect(page.locator("#caseSubtitle")).to_have_text(first)
+                        expect(page.locator("#readinessOnly")).to_be_checked()
+                        expect(page.locator("#caseMetrics")).to_contain_text("Classifier confidence")
+                        expect(page.locator("#case")).to_contain_text("No real matches loaded")
+                        page.locator("#readinessOnly").uncheck()
+                        expect(page.locator("#readinessExcluded")).to_have_text("0 excluded by readiness")
+                        page.locator("#reviewExcluded").click()
+                        expect(page.locator("#queueLabel")).to_contain_text("Excluded owner types")
+                        expect(page.locator("#approve")).to_be_disabled()
+                        page.locator("#bestQueueButton").click()
+                        page.locator("#readinessOnly").check()
                 for view in ROUTES:
                     page.goto(origin+"/phase2/#"+view)
                     expect(page.locator("#"+view)).to_be_visible()
