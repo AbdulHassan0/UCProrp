@@ -9,7 +9,7 @@ ROOT_REF="6924696232316c767806101fd7e4a487a250d406"
 ROOT_BLOBS={
     "index.html":"f15fcc929634417c6a5fbb0119e2d8c6aa27b995",
     "california-claim.html":"0bbb2e3a4d779be2fc51d947297a53268d6f93ef",
-    "claim-assistant.html":"f107ef0ae605d8c681fae5014120a24fb14fcaf1",
+    "claim-assistant.html":"827781b71dd5fd540d652f0d763eb319e05f3d66",
     "recovery-score.html":"8c210c0e19eee218bd6156684a725df03dbfe4f6",
     "procovery.css":"41ab0abbe01271f7e1354a55df58c2e6e7aa5b00",
     ".nojekyll":"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
