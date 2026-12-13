@@ -13,3 +13,6 @@ Owner approved the reviewed public TEST deployment on 2026-12-11. This record do
 
 ## Still blocked
 Historical classification and residual resolution, lawful source/roster permission, verified private environment, real matcher enablement and any real outreach or aggregate export require their actual evidence and scoped authorization. Approval alone is not a completed audit. See FIRST-REAL-RUN.md. No real archive or real records in CI, GitHub, chat or hosted workspace.
+
+## Pending PR #13 (not yet approved for deployment)
+The previously reviewed main release remains the rollback reference. If the owner later merges #13 after its exact-head checks, use its newer manifest pin (run 48989671353, artifact 16622659527, expires 2027-03-12) and revised root assistant hash instead. Confirm final main CI and the manual deployment approval again; this candidate has not been deployed. Do not use the old pin with the revised UI. The separate local reader remains excluded from Pages.

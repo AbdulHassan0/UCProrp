@@ -24,6 +24,8 @@ try:
             expect(page.locator("#rootTestBanner")).to_contain_text("TEST DATA")
             expect(page.locator("#reviewCaution")).to_contain_text("owner-type classification accuracy is unmeasured")
             expect(page.locator("#listFile")).to_be_disabled()
+            expect(page.locator("#rankedQueueLink")).to_have_attribute("href","phase2/#case")
+            expect(page.locator("#rankedQueueLink")).to_be_visible()
             page.screenshot(path=OUT/(label+"-assistant-empty.png"),full_page=True)
             page.locator("#listMode").select_option("examples")
             for i in range(1,6):
