@@ -21,7 +21,7 @@ def run():
             expect(page.locator("#rankTitle")).to_have_text(data["queue"][0]["display"])
             expect(page.locator("#rankType")).to_contain_text("UNVERIFIED owner type")
             expect(page.locator("#rankPrev")).to_be_disabled()
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Reader viewport overflow"
             page.screenshot(path=out/(label+"-a10-ranked.png"),full_page=True)
             page.locator(".rankCheck").first.check()
             page.locator("#rankSkip").click()
@@ -35,6 +35,7 @@ def run():
             with page.expect_download() as dl:page.locator("#rankExport").click()
             progress=json.loads(Path(dl.value.path()).read_text());assert set(progress)=={"version","dataset","decisions"}
             assert len(progress["decisions"])==3 and all(set(x)=={"key","decision","checks"} and len(x["key"])==64 for x in progress["decisions"])
+            assert next(x for x in progress["decisions"] if x["key"]==data["queue"][0]["key"])["decision"]=="skipped"
             assert not any(g["display"] in json.dumps(progress) for g in data["queue"]+data["excluded"])
             page.locator("#clear").click();expect(page.locator("#ranked")).to_be_hidden();expect(page.locator("#banner")).to_be_hidden();expect(page.locator("#rankTitle")).to_have_text("")
             page.locator("#rankedFile").set_input_files(str(ranked))

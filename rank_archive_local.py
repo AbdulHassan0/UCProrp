@@ -61,6 +61,10 @@ def summary(types,tiers,queue):
     return {"minimum_cell":10,"suppressed":None,"owner_type_counts":counts,"queue_tier_counts":partition(tiers,("A","B","C","D")),"segment_mix_pct":mix,"queue_ev_quantiles_rounded_usd":quantiles,"model":"UNVERIFIED screening assumptions; not measured outcomes"}
 
 def _rank(path,snapshot,mode,work):
+    if mode not in ("TEST","LOCAL_UNVERIFIED"):raise ValueError("Unknown run mode")
+    if mode=="LOCAL_UNVERIFIED":
+        if any(os.environ.get(k) for k in ("CI","GITHUB_ACTIONS")):raise ValueError("Real mode prohibited in CI")
+        require_real_data()
     cfg=cfg_load()
     key=secrets.token_bytes(32)
     # Local scratch database; only names needed for grouping are retained,
