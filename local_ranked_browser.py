@@ -39,6 +39,8 @@ def run():
             assert not any(g["display"] in json.dumps(progress) for g in data["queue"]+data["excluded"])
             page.locator("#clear").click();expect(page.locator("#ranked")).to_be_hidden();expect(page.locator("#banner")).to_be_hidden();expect(page.locator("#rankTitle")).to_have_text("")
             page.locator("#rankedFile").set_input_files(str(ranked))
+            expect(page.locator("#rankTitle")).to_have_text(data["queue"][0]["display"])
+            expect(page.locator("#rankImport")).to_be_enabled()
             page.locator("#rankImport").set_input_files({"name":"TEST-progress.json","mimeType":"application/json","buffer":json.dumps(progress).encode()})
             expect(page.locator("#rankEmpty")).to_be_visible();expect(page.locator("#rankProgress")).to_contain_text("restored")
             invalid=dict(progress,dataset="0"*64)
