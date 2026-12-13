@@ -30,16 +30,9 @@ def check(site):
                     page.wait_for_load_state("networkidle")
                     if name=="claim-assistant.html":
                         expect(page.locator("#rootTestBanner")).to_contain_text(BANNER)
-                        expect(page.locator("#listFile")).to_be_disabled()
+                        expect(page.locator("input[type=file]")).to_have_count(0)
+                        expect(page.locator("#activeClaim")).to_have_count(0)
                         expect(page.locator("#rankedQueueLink")).to_have_attribute("href","phase2/#case")
-                        page.locator("#listMode").select_option("examples")
-                        for i in range(1,6):
-                            expect(page.locator("#selectedName")).to_have_text(f"TEST Owner {i:04d}")
-                            expect(page.locator("#selectedId")).to_have_text(f"TEST-EX-{i}")
-                            if i<5:page.locator("#claimNext").click()
-                        page.locator("#listMode").select_option("preferred")
-                        page.locator("#loadTestSample").click()
-                        expect(page.locator("#selectedName")).to_contain_text("TEST Owner")
                         page.locator("#rankedQueueLink").click()
                         expect(page.locator("#case")).to_be_visible()
                         expect(page.locator("#queueLabel")).to_contain_text("Best opportunities")

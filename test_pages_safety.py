@@ -51,10 +51,11 @@ class PagesSafetyTests(unittest.TestCase):
         self.assertIn(b'TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS',raw)
         self.assertNotIn(b'file.arrayBuffer(',raw)
         self.assertIn(b'href="phase2/#case"',raw)
-        self.assertIn(b'Legacy TEST walkthrough samples',raw)
-        for i in range(1,6):
-            self.assertIn(('TEST Owner %04d'%i).encode(),raw)
-            self.assertIn(('TEST-EX-%d'%i).encode(),raw)
+        self.assertNotIn(b'legacyExamples',raw)
+        self.assertNotIn(b'TEST-EX-',raw)
+        self.assertNotIn(b'type="file"',raw)
+        self.assertNotIn(b'city of oakland',raw.lower())
+        self.assertIn(b'No real matches loaded',raw)
     def test_patterns_and_external_resources(self):
         self.assertEqual(scan_bytes("index.html",b'<a href="https://example.com/">External link</a>'),{})
         self.assertIn("external_html_resource",scan_bytes("index.html",b'<img src="https://example.com/a.png">'))
