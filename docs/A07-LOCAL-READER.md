@@ -32,3 +32,6 @@ python local_reader_browser.py
 It exercises direct file navigation, a disk TEST file rejection, synthetic envelope acceptance (four Held groups), Case/Leads, Clear data, invalid input, pagehide, localhost and hosted refusal; checks zero post-load requests, console messages, page errors, cookies and usable browser storage. No screenshots, non-TEST records, real files or exports. The synthetic envelope banner is intentional and not evidence of a real run. Browser/profile OS-level hardening is an owner checklist, not certified by automated tests.
 
 See FIRST-REAL-RUN.md for gated owner prerequisites. No real-data testing or publication is authorized.
+
+## A-10 ranked queue (candidate)
+Separate ranked JSON mode, in the same offline reader. See docs/A10-LOCAL-RANKING.md. The original reviewed matcher schema and refusal rules remain unchanged. Only opaque progress decisions may leave reader memory in an explicitly downloaded local file; no real record export. Never publish or screenshot a real session. A-02/A-03 evidence gate remains closed until separately resolved.

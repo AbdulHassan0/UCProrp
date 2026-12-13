@@ -1,11 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'"><title>Procovery private local reader</title><style>
-:root{font:16px/1.5 system-ui;color:#18342e;background:#f1f5f3}body{max-width:1100px;margin:auto;padding:20px}header,section{background:white;border:1px solid #dce6df;border-radius:12px;padding:18px;margin:12px 0}h1,h2{margin:0 0 10px}button,input{font:inherit;padding:8px;margin:4px;max-width:95%}button{background:#086b58;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}#banner{background:#ffe4a0;color:#443000;padding:12px;font-weight:bold;position:sticky;top:0;z-index:2}#status{color:#435c52}#rows{display:grid;gap:6px}#rows button{text-align:left;overflow-wrap:anywhere}#detail{overflow-wrap:anywhere}[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap}label{display:block}small{color:#526860}</style></head><body>
-<header><h1>Procovery · private local reader</h1><p>A-07 local rendering only. This separate file is not the public demo. Do not serve it on a hosted origin. No export, outreach, filing, lookup or archive access.</p><label>Reviewed matcher JSON <input type="file" id="file" accept=".json,application/json" autocomplete="off" disabled></label><button id="clear" disabled>Clear data</button><p id="status" role="status">Checking local origin…</p><p><small>When no matches are loaded, use the approved local reviewed matcher JSON only after its separate data gates have cleared. The public TEST queue is synthetic; never upload real records there.</small></p></header>
+:root{font:16px/1.5 system-ui;color:#18342e;background:#f1f5f3}body{max-width:1100px;margin:auto;padding:20px}header,section{background:white;border:1px solid #dce6df;border-radius:12px;padding:18px;margin:12px 0}h1,h2{margin:0 0 10px}button,input{font:inherit;padding:8px;margin:4px;max-width:95%}button{background:#086b58;color:white;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.45}#banner{background:#ffe4a0;color:#443000;padding:12px;font-weight:bold;position:sticky;top:0;z-index:2}#status{color:#435c52}#rows{display:grid;gap:6px}#rows button{text-align:left;overflow-wrap:anywhere}#detail{overflow-wrap:anywhere}[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap}label{display:block}small{color:#526860}.rank-heading,.rank-actions,.progress-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}.rank-heading p{margin:0}.rank-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;border-top:1px solid #dce6df;border-bottom:1px solid #dce6df;padding:14px 0}.rank-metrics dt{font-size:13px;color:#526860}.rank-metrics dd{margin:4px 0;font-size:19px;font-weight:650;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.rank-actions button,.progress-actions button{min-height:44px}.rank-actions #rankNext{margin-left:auto}.progress-actions{border-top:1px solid #dce6df;padding-top:14px;margin-top:18px;justify-content:flex-start}.progress-actions small,.progress-actions p{flex-basis:100%;margin:0}fieldset{border:1px solid #dce6df;border-radius:8px;padding:12px}fieldset label{display:flex;align-items:center;gap:8px}.official-url{overflow-wrap:anywhere;color:#086b58;font-weight:600}button:focus-visible,input:focus-visible{outline:3px solid #18342e;outline-offset:3px}@media(max-width:550px){body{padding:10px}header,section{padding:14px}.rank-actions button{flex:1}.rank-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<header><h1>Procovery · private local reader</h1><p>A-07 / A-10 local rendering only. This separate file is not the public demo. No real-record export, outreach, filing, lookup or archive access. Only opaque progress decisions may be exported locally.</p><label>Reviewed matcher JSON <input type="file" id="file" accept=".json,application/json" autocomplete="off" disabled></label><label>Real queue / ranked JSON <input type="file" id="rankedFile" accept=".json,application/json" autocomplete="off" disabled></label><button id="clear" disabled>Clear data</button><p id="status" role="status">Checking local origin…</p><p><small>When no matches are loaded, use the approved local reviewed matcher JSON only after its separate data gates have cleared. The public TEST queue is synthetic; never upload real records there.</small></p></header>
 <div id="banner" role="alert" hidden>REAL DATA LOADED, LOCAL ONLY</div>
 <nav id="nav" hidden><button id="leads">Leads</button><button id="case">Case</button></nav>
 <section id="list" hidden><h2>Reviewed matches</h2><p>Exact organization/city/state grouping, listed cash only. All held for independent review; no probability or eligibility inferred.</p><p id="excludedCount" role="status"></p><label><input id="showExcluded" type="checkbox"> Review excluded large businesses and government agencies</label><p><small>Classifier confidence is unmeasured; owner type comes from the reviewed roster, not a calibrated classifier. All matches remain Held. The matcher contract is score 10 only; no real EV is available.</small></p><div id="rows"></div><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></section>
 <section id="detail" hidden><h2 id="title"></h2><p id="summary"></p><div id="properties"></div><h3>Contact stages</h3><div id="evidence"></div><p>Owner authority, consent, entitlement and actual signature remain unverified. No submission occurs here.</p></section>
+<section id="ranked" hidden>
+<div class="rank-heading"><div><h2 id="rankHeading">Real queue · unverified</h2><p id="rankStatus" role="status" aria-live="polite"></p></div><button id="rankView" type="button">Review excluded groups</button></div>
+<p id="rankCounts"></p><p id="rankDate"></p><p><small>All groups are name-based screening hypotheses, not verified owner identities. EV is an assumption model, not recovery likelihood or permission to contact.</small></p>
+<article id="rankCard" hidden><h3 id="rankTitle"></h3><dl class="rank-metrics"><div><dt>Listed cash</dt><dd id="rankCash"></dd></div><div><dt>Modeled net EV</dt><dd id="rankEV"></dd></div><div><dt>Queue tier</dt><dd id="rankTier"></dd></div><div><dt>Owner type</dt><dd id="rankType"></dd></div><div><dt>Classifier confidence</dt><dd>Unmeasured</dd></div><div><dt>Property count</dt><dd id="rankProperties"></dd></div></dl>
+<p id="rankContact"></p><fieldset><legend>Independent review checklist (local notes only)</legend><label><input type="checkbox" class="rankCheck"> Verify listing and current availability on the official state site</label><label><input type="checkbox" class="rankCheck"> Verify owner identity and any same-name collisions</label><label><input type="checkbox" class="rankCheck"> Confirm entitlement and authority independently</label><label><input type="checkbox" class="rankCheck"> Confirm consent and lawful route; no outreach</label></fieldset><p id="rankDecision"></p>
+<p>Official SCO claim search: <span class="official-url">https://claimit.ca.gov/app/claim-search</span> <small>Open separately after closing this offline reader. No external navigation from this session.</small></p>
+</article><p id="rankEmpty" role="status" hidden>No remaining unreviewed opportunities in this view. Previous is available for deliberate review.</p>
+<div class="rank-actions"><button id="rankPrev" type="button">Previous</button><button id="rankSkip" type="button">Skip</button><button id="rankNext" type="button">Next opportunity</button></div>
+<div class="progress-actions"><button id="rankExport" type="button">Export progress</button><label>Import progress <input id="rankImport" type="file" accept=".json,application/json" autocomplete="off" disabled></label><p id="rankProgress" role="status"></p><small>Progress contains only keyed hashes, fixed decision codes and checklist bits. Keep it private. It works only with this exact ranked file; no browser storage.</small></div>
+</section>
 <script>
 "use strict";
 (()=>{
@@ -32,12 +43,13 @@ function validate(d){
  return [...groups.values()];
 }
 let groups=[],selected=-1,page=0,epoch=0;
+let ranked=null,rankIndex=0,excludedView=false,decisions=new Map(),downloadURL=null;
 const isExcluded=g=>g.size==="large"||g.size==="agency";
 const ownerType=g=>({small:"Small business",large:"Large business",agency:"Government agency",unknown:"Unknown organization size"}[g.size]);
 function visibleGroups(){return groups.map((g,i)=>({g,i})).filter(x=>$("showExcluded").checked?isExcluded(x.g):!isExcluded(x.g))}
 const money=v=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(v/100);
 function clear(message="No records loaded."){
- epoch++;groups=[];selected=-1;page=0;$("showExcluded").checked=false;$("excludedCount").textContent="";$("file").value="";$("banner").hidden=true;$("nav").hidden=true;$("list").hidden=true;$("detail").hidden=true;$("rows").replaceChildren();$("properties").replaceChildren();$("evidence").replaceChildren();$("title").textContent=$("summary").textContent=$("page").textContent="";$("clear").disabled=true;$("status").textContent=message;
+ epoch++;clearRanked();groups=[];selected=-1;page=0;$("showExcluded").checked=false;$("excludedCount").textContent="";$("file").value="";$("banner").textContent="REAL DATA LOADED, LOCAL ONLY";$("banner").hidden=true;$("nav").hidden=true;$("list").hidden=true;$("detail").hidden=true;$("rows").replaceChildren();$("properties").replaceChildren();$("evidence").replaceChildren();$("title").textContent=$("summary").textContent=$("page").textContent="";$("clear").disabled=true;$("status").textContent=message;
 }
 function showList(){
  if(!local||$("banner").hidden)return;$("list").hidden=false;$("detail").hidden=true;$("rows").replaceChildren();
@@ -59,8 +71,88 @@ async function load(){
  if(token!==epoch)return;const validated=validate(parsed);if(token!==epoch)return;groups=validated;selected=-1;page=0;$("banner").hidden=false;$("nav").hidden=false;$("clear").disabled=false;$("status").textContent="Local reviewed matches loaded. No records are sent or stored.";showList();
  }catch{if(token===epoch)clear("Invalid reviewed matcher JSON; no records retained.")}
 }
+const rankedFields=["version","mode","snapshot_date","dataset","queue","excluded","queue_total","excluded_total"], groupFields=["key","display","owner_type","listed_cash_cents","property_count","ev_cents","tier"], types=["business","large_business","government","individual","unknown"],hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+function validateRanked(d){
+ if(!sameKeys(d,rankedFields)||d.version!=="procovery-ranked-local-v1"||!["TEST","LOCAL_UNVERIFIED"].includes(d.mode)||!date(d.snapshot_date)||!hex(d.dataset)||!safeInt(d.queue_total)||!safeInt(d.excluded_total))throw Error("Invalid ranked envelope");
+ const seen=new Set(),names=new Set();
+ for(const [rows,total,excluded] of [[d.queue,d.queue_total,false],[d.excluded,d.excluded_total,true]]){
+  if(!Array.isArray(rows)||rows.length!==Math.min(total,500))throw Error("Invalid ranked list");
+  let last=Infinity,lastKey="";
+  for(let i=0;i<rows.length;i++){
+   const g=rows[i];
+   if(!sameKeys(g,groupFields)||!hex(g.key)||seen.has(g.key)||!plain(g.display,160)||names.has(g.display)||!types.includes(g.owner_type)||!safeInt(g.listed_cash_cents)||g.listed_cash_cents===0||!safeInt(g.property_count)||g.property_count===0||!Number.isSafeInteger(g.ev_cents)||(g.ev_cents>last)||(g.ev_cents===last&&g.key<lastKey)|| (d.mode==="TEST"&&!g.display.startsWith("TEST ")))throw Error("Invalid ranked group");
+   const held=["large_business","government","unknown"].includes(g.owner_type);
+   if(held!==excluded||g.tier!==(excluded?null:"ABCD"[Math.min(3,Math.floor(i*4/rows.length))]))throw Error("Invalid ranked classification");
+   seen.add(g.key);names.add(g.display);last=g.ev_cents;lastKey=g.key;
+  }
+ }
+ return d;
+}
+function revokeDownload(){if(downloadURL!==null){URL.revokeObjectURL(downloadURL);downloadURL=null}}
+function clearRanked(){
+ ranked=null;rankIndex=0;excludedView=false;decisions.clear();revokeDownload();
+ $("rankedFile").value=$("rankImport").value="";$("rankImport").disabled=true;$("ranked").hidden=true;$("rankCard").hidden=true;
+ for(const id of ["rankTitle","rankCash","rankEV","rankTier","rankType","rankProperties","rankContact","rankStatus","rankCounts","rankDate","rankDecision","rankProgress"])$(id).textContent="";
+ document.querySelectorAll(".rankCheck").forEach(c=>c.checked=false);
+}
+function queue(){return ranked?(excludedView?ranked.excluded:ranked.queue):[]}
+function nextUndecided(from){const list=queue();for(let i=from;i<list.length;i++)if(!decisions.get(list[i].key)?.decision)return i;return list.length}
+function chooseFirst(){rankIndex=nextUndecided(0);renderRank()}
+function rankRecord(){return queue()[rankIndex]}
+function stateFor(g){return decisions.get(g.key)||{decision:null,checks:0}}
+function renderRank(){
+ if(!local||!ranked)return;
+ const list=queue(),g=rankRecord();$("ranked").hidden=false;$("rankCard").hidden=!g;$("rankEmpty").hidden=!!g;
+ $("rankHeading").textContent=(excludedView?"Excluded review": "Real queue")+" · "+(ranked.mode==="TEST"?"TEST rehearsal":"UNVERIFIED");
+ $("rankView").textContent=excludedView?"Back to preferred queue":"Review excluded groups";
+ $("rankCounts").textContent=ranked.queue.length+" of "+ranked.queue_total+" preferred groups · "+ranked.excluded.length+" of "+ranked.excluded_total+" excluded groups shown (top 500 per view)";
+ $("rankDate").textContent="Archive download date: "+ranked.snapshot_date+" · not publication date or current availability";
+ $("rankStatus").textContent=g?"Opportunity "+(rankIndex+1)+" of "+list.length:"End of unreviewed queue";
+ $("rankPrev").disabled=rankIndex<=0;$("rankNext").disabled=$("rankSkip").disabled=!g;
+ $("rankImport").disabled=false;$("rankExport").disabled=false;
+ if(!g){for(const id of ["rankTitle","rankCash","rankEV","rankTier","rankType","rankProperties","rankContact","rankDecision"])$(id).textContent="";document.querySelectorAll(".rankCheck").forEach(c=>c.checked=false);return}
+ $("rankTitle").textContent=g.display;$("rankCash").textContent=money(g.listed_cash_cents);$("rankEV").textContent=money(g.ev_cents);$("rankTier").textContent=g.tier||"Excluded";
+ $("rankType").textContent="UNVERIFIED owner type: "+g.owner_type.replaceAll("_"," ");$("rankProperties").textContent=String(g.property_count);
+ $("rankContact").textContent=g.owner_type==="individual"?"Contact stage: invitation only, no outreach":"Contact stage: held for independent review; no channel or authority established";
+ const st=stateFor(g);$("rankDecision").textContent=st.decision?"Local decision: "+st.decision:"Local decision: not reviewed";
+ document.querySelectorAll(".rankCheck").forEach((c,i)=>c.checked=Boolean(st.checks&(1<<i)));
+}
+function advance(decision){const g=rankRecord();if(!local||!g)return;const st=stateFor(g);decisions.set(g.key,{decision,checks:st.checks});rankIndex=nextUndecided(rankIndex+1);renderRank()}
+function previous(){if(!local||!ranked||rankIndex<=0)return;rankIndex--;renderRank()}
+async function loadRanked(){
+ if(!local){clear("Hosted origin refused.");return}
+ const f=$("rankedFile").files[0];if(!f)return;clear("Reading local ranked file…");const token=epoch;
+ try{if(f.size>10*1024*1024)throw Error("Size limit");const d=validateRanked(JSON.parse(await f.text()));if(token!==epoch)return;
+ ranked=d;$("banner").textContent=d.mode==="TEST"?"TEST DATA - NOT REAL OWNERS - NO ACTIVITY OCCURS":"REAL DATA LOADED, LOCAL ONLY";$("banner").hidden=false;$("clear").disabled=false;$("status").textContent="Ranked file loaded locally. No records sent or stored.";chooseFirst()
+ }catch{if(token===epoch)clear("Invalid ranked JSON; no records retained.")}
+}
+function exportProgress(){
+ if(!local||!ranked)return;
+ revokeDownload();
+ const out={version:"procovery-local-progress-v1",dataset:ranked.dataset,decisions:[...decisions].map(([key,st])=>({key,decision:st.decision,checks:st.checks}))};
+ downloadURL=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=downloadURL;a.download="procovery-progress.json";document.body.append(a);a.click();a.remove();
+ $("rankProgress").textContent="Progress file requested. Keep it in protected local storage.";
+}
+async function importProgress(){
+ if(!local||!ranked)return;const f=$("rankImport").files[0];$("rankImport").value="";if(!f)return;
+ const token=epoch,original=ranked;
+ try{
+  if(f.size>256*1024)throw Error("Size limit");const d=JSON.parse(await f.text());
+  if(token!==epoch||ranked!==original)return;
+  if(!sameKeys(d,["version","dataset","decisions"])||d.version!=="procovery-local-progress-v1"||d.dataset!==ranked.dataset||!Array.isArray(d.decisions)||d.decisions.length>1000)throw Error("Invalid progress");
+  const keys=new Set([...ranked.queue,...ranked.excluded].map(g=>g.key)),fresh=new Map();
+  for(const v of d.decisions){if(!sameKeys(v,["key","decision","checks"])||!keys.has(v.key)||fresh.has(v.key)||![null,"reviewed","skipped"].includes(v.decision)||!safeInt(v.checks,15))throw Error("Invalid progress");fresh.set(v.key,{decision:v.decision,checks:v.checks})}
+  decisions=fresh;chooseFirst();$("rankProgress").textContent="Progress restored for this ranked file."
+ }catch{if(token===epoch&&ranked===original)$("rankProgress").textContent="Progress refused. Existing decisions unchanged."}
+}
+$("rankedFile").onchange=loadRanked;$("rankNext").onclick=()=>advance("reviewed");$("rankSkip").onclick=()=>advance("skipped");$("rankPrev").onclick=previous;
+$("rankView").onclick=()=>{if(!local||!ranked)return;excludedView=!excludedView;chooseFirst()};
+$("rankExport").onclick=exportProgress;$("rankImport").onchange=importProgress;
+document.querySelectorAll(".rankCheck").forEach((c,i)=>c.onchange=()=>{const g=rankRecord();if(!local||!g)return;const st=stateFor(g);decisions.set(g.key,{decision:st.decision,checks:c.checked?st.checks|(1<<i):st.checks&~(1<<i)})});
+document.addEventListener("keydown",e=>{if(!local||!ranked||e.altKey||e.ctrlKey||e.metaKey||e.repeat||/^(INPUT|BUTTON|A|TEXTAREA|SELECT)$/.test(e.target.tagName))return;if(e.key==="ArrowRight"){e.preventDefault();advance("reviewed")}else if(e.key==="ArrowLeft"){e.preventDefault();previous()}});
 $("clear").onclick=()=>clear();$("file").onchange=load;$("leads").onclick=showList;$("case").onclick=showCase;$("showExcluded").onchange=()=>{selected=-1;page=0;showList()};$("prev").onclick=()=>{page--;showList()};$("next").onclick=()=>{page++;showList()};
 window.addEventListener("pagehide",()=>clear());window.addEventListener("pageshow",e=>{if(e.persisted)clear()});
-if(local){$("file").disabled=false;clear()}else{clear("Hosted origin refused. Open the separate file directly or on localhost.");$("file").disabled=true}
+if(local){$("file").disabled=false;$("rankedFile").disabled=false;clear()}else{clear("Hosted origin refused. Open the separate file directly or on localhost.");$("file").disabled=true;$("rankedFile").disabled=true}
 })();
 </script></body></html>
